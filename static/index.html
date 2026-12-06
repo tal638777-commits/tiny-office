@@ -365,7 +365,7 @@ function spotOf(id,status){if(WORK.includes(id))return status==="coffee"?[CAFE[i
  if(id==="ollie")return status==="working"?[ARCH,"arch"]:[HOME,"home"];return[SEAT[id],"seat"]}
 const goHome=A=>{if(!A.scripted){const[d,k]=spotOf(A.k,A.status);goTo(A,d,k)}};
 let lastEv=null;
-async function tick(){try{S=await (await fetch("/api/state?since="+(lastEv||0))).json()}catch{return}
+async function tick(){try{S=await (await fetch("https://ample-levers-flyable.ngrok-free.dev/api/state?since="+(lastEv||0))).json()}catch{return}
  const rev=S.tasks.filter(t=>t.status==="review");$("rv").textContent=`📬 ${rev.length} to review`;
  for(const a of S.agents){const A=AG[a.id];if(!A)continue;A.status=a.status;goHome(A);A.statusText=bubbleFor(a,rev);paint(A)}
  AG.boss.statusText=rev.length?`📬 ${rev.length} replies need approval`:"⚙️ click me for settings";paint(AG.boss);
@@ -394,10 +394,10 @@ setInterval(async()=>{const here=WORK.map(k=>AG[k]).filter(A=>A.status==="coffee
  const done=S.tasks.find(t=>t.agent===B.k&&t.status==="done"&&Date.now()/1000-(t.finished||0)<600);
  const [l1,l2]=done&&Math.random()<.5?[`Nice job on “${done.title.slice(0,30)}”, ${P[B.k].name}! 👏`,"Thanks! Teamwork 🙌"]:SMALL[Math.random()*SMALL.length|0];
  A.faceTo=B;B.faceTo=A;sayIt(A,l1,2600);await sleep(2700);sayIt(B,l2,2600);await sleep(2700);A.faceTo=B.faceTo=null},7000);
-async function health(){try{H=await (await fetch("/api/health")).json()}catch{return}
+async function health(){try{H=await (await fetch("https://ample-levers-flyable.ngrok-free.dev/api/health")).json()}catch{return}
  $("hb").classList.toggle("on",H.model_ready);$("he").classList.toggle("on",H.email);$("hw").classList.toggle("on",H.whatsapp);$("hi").classList.toggle("on",H.instagram);
  const b=$("brain");if(b)b.innerHTML=brainHTML()}
-async function loadProjects(){try{PROJ=await (await fetch("/api/projects")).json()}catch{}}
+async function loadProjects(){try{PROJ=await (await fetch("https://ample-levers-flyable.ngrok-free.dev/api/projects")).json()}catch{}}
 const pname=s=>PROJ.find(p=>p.slug===s)?.name||s;
 const post=(u,b,m="POST")=>fetch(u,{method:m,headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
 
@@ -431,7 +431,7 @@ function openChat(w){const sara=w==="sara";
  <div class="row"><button onclick="talk('${w}')">Send ✉️</button>${sara?"":`<button class="ghost" onclick="talk('max',\`What's happening right now? Give me a summary.\`)">📊 What's happening now?</button>`}<span class="msg" id="cmsg"></span></div></div>
  ${sara?`<div class="card"><h3>📋 Tasks Sara assigned</h3><div id="dtasks"></div></div>`:`<div class="card"><h3>📁 Projects at a glance</h3>${PROJ.map(p=>`<div class="t"><div class="top"><span class="ttl">📁 ${esc(p.name)}</span><span class="muted">${p.tasks} tasks</span></div>${Object.entries(p.counts).map(([k,v])=>`<span class="chip">${k}: ${v}</span>`).join("")}<div class="row"><button class="ghost" data-s="${esc(p.slug)}" onclick="openCal(this.dataset.s)">📅 Calendar</button><button class="ghost" data-s="${esc(p.slug)}" onclick="openBoard(this.dataset.s,'timeline')">📊 Timeline</button><button class="ghost" data-s="${esc(p.slug)}" onclick="openArchive(this.dataset.s)">🗄️ Folder</button></div></div>`).join("")||'<div class="muted">No projects yet.</div>'}</div>`}`);
  loadChat(w)}
-async function loadChat(w){try{renderChat(w,await (await fetch("/api/chat/"+w)).json())}catch{}}
+async function loadChat(w){try{renderChat(w,await (await fetch("https://ample-levers-flyable.ngrok-free.dev/api/chat/"+w)).json())}catch{}}
 function renderChat(w,c){const el=$("chat");if(!el||cur!==w)return;
  el.innerHTML=c.map(m=>`<div class="cm ${m.role==="user"?"me":""}">${m.role==="user"?esc(m.content):w==="max"?`<div class="md">${md(m.content)}</div>`:esc(m.content)}${(m.assigned||[]).length?"<br>":""}${(m.assigned||[]).map(x=>`<span class="chip">${P[x.agent]?.emo||""} ${esc(P[x.agent]?.name||x.agent)} · ${esc(x.title)}</span>`).join("")}${m.project?`<span class="chip">📁 ${esc(m.project)}</span>`:""}</div>`).join("")
   ||`<div class="muted">${w==="sara"?"Hi! 😊 Tell me what you need. I'll hand it to the right teammate and open a project folder if needed.":"Hi! I keep an eye on every project. Ask me anything or tap “What's happening now?”"}</div>`;
@@ -474,7 +474,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"){if(MK)closeM();else closeD()
 const when=ts=>ts?new Date(ts*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
 const ago=ts=>{const s=Date.now()/1000-ts;return s<60?"just now":s<3600?`${s/60|0}m ago`:s<86400?`${s/3600|0}h ago`:`${s/86400|0}d ago`};
 async function openBoard(p,view){if(p!==undefined)BP=p;if(view)BV=view;closeD();BKEY="";modal("board","📋 Project board");await renderBoard()}
-async function renderBoard(){let d;try{d=await (await fetch("/api/board")).json()}catch{return}if(MK!=="board")return;
+async function renderBoard(){let d;try{d=await (await fetch("https://ample-levers-flyable.ngrok-free.dev/api/board")).json()}catch{return}if(MK!=="board")return;
  const key=JSON.stringify([d.tasks.map(t=>[t.id,t.status,t.hidden]),d.projects.length,BV,BP]);
  const changed=key!==BKEY;if(!changed&&(BV!=="timeline"||Date.now()-BTS<10000))return;BKEY=key;BTS=Date.now();
  const nameOf=s=>d.projects.find(p=>p.slug===s)?.name||s;
@@ -504,7 +504,7 @@ function renderArchive(){$("mb").innerHTML=`<div class="arch"><div>
  </div><div id="adet"></div></div>`;if(ASEL)loadProject(ASEL)}
 const safeUrl=u=>/^https?:\/\//i.test(u)?u:"https://"+u,kb=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB";
 const ficon=p=>/\.(md|txt)$/.test(p)?"📝":/\.(svg|png|jpe?g|gif|webp)$/.test(p)?"🖼️":/\.(mp4|mov|webm)$/.test(p)?"🎬":/\.(json|ya?ml|toml)$/.test(p)?"⚙️":"📄";
-async function loadProject(slug){const r=await fetch("/api/projects/"+encodeURIComponent(slug));if(!r.ok||MK!=="archive")return;const d=await r.json();
+async function loadProject(slug){const r=await fetch("https://ample-levers-flyable.ngrok-free.dev/api/projects/"+encodeURIComponent(slug));if(!r.ok||MK!=="archive")return;const d=await r.json();
  $("adet").innerHTML=`<div class="card"><h3>📁 ${esc(d.name)}</h3><div class="muted">${esc(d.description||"")}</div>
  <label>Folder path</label><div class="row" style="margin-top:0"><code style="flex:1;padding:6px 8px">${esc(d.path)}</code><button class="ghost" data-p="${esc(d.path)}" onclick="navigator.clipboard.writeText(this.dataset.p);this.textContent='✓ Copied'">📋 Copy</button><button class="ghost" onclick="post('/api/projects/'+encodeURIComponent(ASEL)+'/reveal')">📂 Open folder</button></div>
  <label>URL</label><div class="row" style="margin-top:0"><input id="purl" value="${esc(d.url)}" placeholder="https://…" style="flex:1;width:auto"><button class="ghost" onclick="saveUrl(this)">💾 Save</button>${d.url?`<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener"><button class="ghost">🔗 Open</button></a>`:""}</div>
@@ -526,7 +526,7 @@ const pcol=s=>s?PAL[[...s].reduce((h,c)=>h*31+c.charCodeAt(0)>>>0,7)%PAL.length]
 const dkey=d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 async function openCal(p){if(p!==undefined)CP=p;closeD();const n=new Date();CM=CM||new Date(n.getFullYear(),n.getMonth(),1);CSEL=CSEL||dkey(n);CKEY="";modal("cal","📅 Calendar");await renderCal(true)}
 function calNav(k){const n=new Date();CM=k===0?new Date(n.getFullYear(),n.getMonth(),1):new Date(CM.getFullYear(),CM.getMonth()+k,1);if(k===0)CSEL=dkey(n);renderCal(true)}
-async function renderCal(force){let d;try{d=await (await fetch("/api/board")).json()}catch{return}if(MK!=="cal")return;
+async function renderCal(force){let d;try{d=await (await fetch("https://ample-levers-flyable.ngrok-free.dev/api/board")).json()}catch{return}if(MK!=="cal")return;
  const key=JSON.stringify([d.tasks.map(t=>[t.id,t.status,t.review?.approved]),CP,CSEL,+CM]);if(!force&&key===CKEY)return;CKEY=key;
  const nameOf=s=>d.projects.find(p=>p.slug===s)?.name||s,now=Date.now()/1000;
  const tasks=d.tasks.filter(t=>!CP||(CP==="__none"?!t.project:t.project===CP));
@@ -593,10 +593,10 @@ const reloadTo=w=>{location.hash="open="+encodeURIComponent(w);location.reload()
 async function newOffice(btn){const name=$("on").value.trim(),m=btn.nextElementSibling;if(!name){m.textContent="Name required";return}
  const c=$("oc").value,shade=c.replace(/[0-9a-f]{2}/gi,h=>Math.max(0,parseInt(h,16)-14).toString(16).padStart(2,"0"));
  const r=await post("/api/offices",{name,emoji:$("oe").value.trim(),colors:[c,shade]});if(!r.ok){m.textContent=(await r.json()).detail;return}reloadTo("office")}
-async function delOffice(id,btn){if(!confirm("Remove this office?"))return;const r=await fetch("/api/offices/"+id,{method:"DELETE"});if(!r.ok){btn.nextElementSibling.textContent=(await r.json()).detail;return}reloadTo("office")}
+async function delOffice(id,btn){if(!confirm("Remove this office?"))return;const r=await fetch("https://ample-levers-flyable.ngrok-free.dev/api/offices/"+id,{method:"DELETE"});if(!r.ok){btn.nextElementSibling.textContent=(await r.json()).detail;return}reloadTo("office")}
 async function setBrain(id,prov,sel){await post("/api/brains",{agent:id,provider:prov},"PUT");TEAM.brains[id]=prov||undefined;sel.style.borderColor="var(--ok)"}
 function editAgent(id){AFEDIT=id;openManager("office");setTimeout(()=>$("af")?.scrollIntoView({behavior:"smooth"}),50)}
-async function delAgent(id,btn){if(!confirm(`Remove ${P[id].name} from the team? Their finished work stays in the projects.`))return;const r=await fetch("/api/agents/"+id,{method:"DELETE"});
+async function delAgent(id,btn){if(!confirm(`Remove ${P[id].name} from the team? Their finished work stays in the projects.`))return;const r=await fetch("https://ample-levers-flyable.ngrok-free.dev/api/agents/"+id,{method:"DELETE"});
  if(!r.ok){btn.parentElement.querySelector(".msg").textContent=(await r.json()).detail;return}reloadTo("office")}
 async function saveAgent(btn){const m=btn.parentElement.querySelector(".msg"),sp=formSpec(),g=id=>$(id).value;
  const body={name:g("an").trim(),role:g("ar").trim(),emoji:g("ae").trim()||"🙂",item:g("ai").trim()||"⭐",tone:sp.t,colors:sp.c,style:sp.style,hat:sp.hat,hold:sp.hold,scale:sp.s,
@@ -619,9 +619,9 @@ const provCard=p=>{const U=p.toUpperCase(),on=(CFG.LLM_PROVIDER||"ollama")===p;
  <div class="row"><button class="ghost" onclick="loadModels('${p}',this)">🔄 Load models</button><button class="ghost" onclick="test('llm-${p}',this)">Test</button><span class="msg"></span></div>
  ${p==="ollama"?`<div class="row"><button class="ghost" onclick="save().then(()=>post('/api/pull')).then(health)">⬇️ Download model (local only)</button></div>`:""}</div>`};
 async function loadModels(p,btn){const m=btn.parentElement.querySelector(".msg");m.textContent="Loading…";await save();
- const r=await (await fetch("/api/models?provider="+p)).json();$("ml-"+p).innerHTML=r.models.map(x=>`<option value="${esc(x)}">`).join("");
+ const r=await (await fetch("https://ample-levers-flyable.ngrok-free.dev/api/models?provider="+p)).json();$("ml-"+p).innerHTML=r.models.map(x=>`<option value="${esc(x)}">`).join("");
  m.textContent=r.ok?`${r.models.length} models found. Click the model box to pick one`:"⚠️ "+r.msg}
-async function openManager(t){closeM();tab=t||tab;CFG=await (await fetch("/api/settings")).json();const T={team:"👥 Team",office:"🏢 Offices & people",brain:"🧠 AI brains",connections:"🔌 Connections",prompts:"🎭 Personalities"};
+async function openManager(t){closeM();tab=t||tab;CFG=await (await fetch("https://ample-levers-flyable.ngrok-free.dev/api/settings")).json();const T={team:"👥 Team",office:"🏢 Offices & people",brain:"🧠 AI brains",connections:"🔌 Connections",prompts:"🎭 Personalities"};
  const body={
  office:officeHTML(),
  team:`<div class="card"><h3>👥 Team status</h3><div class="stat" id="team"></div></div><div class="card"><h3>📬 Waiting for your approval</h3><div id="dtasks"></div></div>`,
