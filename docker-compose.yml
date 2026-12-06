@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  tiny-office:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./projects:/app/projects
+      - ./backups:/app/backups
+      - ./data:/app/data
+    environment:
+      - LLM_PROVIDER=ollama
+      - PARALLEL=3
+      - OLLAMA_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3.1:8b
+      - BRAND_PROFILE=We are a friendly company. Tone: warm, short, helpful. Reply in the customer's language.
+      - AUTO_SEND=false
+      - PM_REVIEW=true
+      - COFFEE_SECONDS=12
+      - PROJECTS_DIR=/app/projects
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+volumes:
+  ollama_data:
