@@ -24,6 +24,7 @@ class TaskKind(str, Enum):
     CHORE = "chore"
     COLLABORATION = "collaboration"
     SUBTASK = "subtask"
+    CHAT = "chat"
 
 
 @dataclass
