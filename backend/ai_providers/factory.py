@@ -32,41 +32,18 @@ class AIProviderFactory:
 
     @classmethod
     def register_provider(cls, name: str, provider_class: Type[AIProvider]):
-        """Register a new provider"""
         PROVIDER_REGISTRY[name.lower()] = provider_class
 
     @classmethod
-    def create(
-        cls,
-        provider_name: str,
-        api_key: str = "",
-        base_url: str = "",
-        model: str = "",
-        **kwargs
-    ) -> AIProvider:
-        """Create a provider instance"""
+    def create(cls, provider_name: str, api_key: str = "", base_url: str = "", model: str = "", **kwargs) -> AIProvider:
         provider_name = provider_name.lower()
         if provider_name not in PROVIDER_REGISTRY:
             raise ValueError(f"Unknown provider: {provider_name}. Available: {list(PROVIDER_REGISTRY.keys())}")
-
         provider_class = PROVIDER_REGISTRY[provider_name]
-        return provider_class(
-            api_key=api_key,
-            base_url=base_url,
-            model=model,
-            **kwargs
-        )
+        return provider_class(api_key=api_key, base_url=base_url, model=model, **kwargs)
 
     @classmethod
-    def get_instance(
-        cls,
-        provider_name: str,
-        api_key: str = "",
-        base_url: str = "",
-        model: str = "",
-        **kwargs
-    ) -> AIProvider:
-        """Get or create a singleton provider instance"""
+    def get_instance(cls, provider_name: str, api_key: str = "", base_url: str = "", model: str = "", **kwargs) -> AIProvider:
         key = f"{provider_name}:{model}:{base_url}"
         if key not in cls._instances:
             cls._instances[key] = cls.create(provider_name, api_key, base_url, model, **kwargs)

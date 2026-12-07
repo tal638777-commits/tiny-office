@@ -6,7 +6,6 @@ import os
 
 router = APIRouter()
 
-# This will be set by the main app
 app_state = {}
 
 
@@ -27,16 +26,11 @@ async def get_state(since: int = 0):
     """Get current office state"""
     agent_manager = app_state.get("agent_manager")
     general_manager = app_state.get("general_manager")
-    
     if not agent_manager:
         return {"error": "Not initialized"}
-    
     agents = agent_manager.list_agents()
     tasks = list(agent_manager.tasks.values())
-    
-    # Filter tasks by timestamp
     filtered_tasks = [t.to_dict() for t in tasks if t.updated_at.timestamp() > since]
-    
     return {
         "agents": agents,
         "tasks": filtered_tasks,

@@ -1,5 +1,5 @@
 """Agents API routes"""
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
 
@@ -54,11 +54,9 @@ async def get_agent(agent_id: str):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
     agent = agent_manager.get_agent(agent_id)
     if not agent:
         raise HTTPException(status_code=404, detail="Agent not found")
-    
     stats = agent_manager.get_agent_stats(agent_id)
     return stats
 
@@ -68,30 +66,13 @@ async def create_agent(agent_data: AgentCreate):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
     from ..models.agent import Agent, AgentRole, AgentTeam
-    
     try:
-        agent = Agent(
-            id=agent_data.id,
-            name=agent_data.name,
-            role=AgentRole(agent_data.role),
-            team=AgentTeam(agent_data.team),
-            personality=agent_data.personality,
-            avatar_config=agent_data.avatar_config or {},
-            ai_provider=agent_data.ai_provider,
-            ai_model=agent_data.ai_model,
-            can_write_files=agent_data.can_write_files,
-            is_custom=True,
-            skills=agent_data.skills,
-            mcp_tools=agent_data.mcp_tools,
-        )
+        agent = Agent(id=agent_data.id, name=agent_data.name, role=AgentRole(agent_data.role), team=AgentTeam(agent_data.team), personality=agent_data.personality, avatar_config=agent_data.avatar_config or {}, ai_provider=agent_data.ai_provider, ai_model=agent_data.ai_model, can_write_files=agent_data.can_write_files, is_custom=True, skills=agent_data.skills, mcp_tools=agent_data.mcp_tools)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    
     if not agent_manager.add_custom_agent(agent):
         raise HTTPException(status_code=400, detail="Agent ID already exists")
-    
     return agent.to_dict()
 
 
@@ -100,10 +81,7 @@ async def update_agent(agent_id: str, updates: AgentUpdate):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
     update_dict = updates.model_dump(exclude_unset=True)
-    
-    # Convert enums if present
     if "role" in update_dict:
         from ..models.agent import AgentRole
         update_dict["role"] = AgentRole(update_dict["role"])
@@ -112,10 +90,8 @@ async def update_agent(agent_id: str, updates: AgentUpdate):
         update_dict["team"] = AgentTeam(update_dict["team"])
     if "status" in update_dict:
         update_dict["status"] = update_dict["status"]
-    
     if not agent_manager.update_agent(agent_id, update_dict):
         raise HTTPException(status_code=404, detail="Agent not found or cannot update built-in agent")
-    
     agent = agent_manager.get_agent(agent_id)
     return agent.to_dict()
 
@@ -125,10 +101,8 @@ async def delete_agent(agent_id: str):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
     if not agent_manager.remove_agent(agent_id):
         raise HTTPException(status_code=404, detail="Agent not found or cannot delete built-in agent")
-    
     return {"success": True}
 
 
@@ -137,7 +111,6 @@ async def get_agent_stats(agent_id: str):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
     stats = agent_manager.get_agent_stats(agent_id)
     if not stats:
         raise HTTPException(status_code=404, detail="Agent not found")
@@ -149,11 +122,9 @@ async def get_agent_chat(agent_id: str, limit: int = 50):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
     agent = agent_manager.get_agent(agent_id)
     if not agent:
         raise HTTPException(status_code=404, detail="Agent not found")
-    
     return agent_manager.get_chat_history(agent_id, limit)
 
 
@@ -162,7 +133,6 @@ async def pause_agent(agent_id: str):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
     if not agent_manager.update_agent(agent_id, {"status": "paused"}):
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"success": True}
@@ -173,7 +143,6 @@ async def resume_agent(agent_id: str):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
     if not agent_manager.update_agent(agent_id, {"status": "idle"}):
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"success": True}

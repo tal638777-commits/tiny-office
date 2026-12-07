@@ -48,13 +48,11 @@ class Task:
     meta: Dict[str, Any] = field(default_factory=dict)
     created_at: datetime = field(default_factory=datetime.now)
     updated_at: datetime = field(default_factory=datetime.now)
-    
-    # API usage tracking
     api_calls: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
     estimated_cost: float = 0.0
-    
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "id": self.id,
@@ -82,29 +80,10 @@ class Task:
             "completion_tokens": self.completion_tokens,
             "estimated_cost": self.estimated_cost,
         }
-    
+
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Task":
-        task = cls(
-            id=data["id"],
-            agent_id=data["agent_id"],
-            kind=TaskKind(data["kind"]),
-            title=data["title"],
-            text=data["text"],
-            project_slug=data.get("project_slug"),
-            status=TaskStatus(data.get("status", "pending")),
-            meta=data.get("meta", {}),
-            subtask_ids=data.get("subtask_ids", []),
-            revision_of=data.get("revision_of"),
-            parent_task_id=data.get("parent_task_id"),
-            output=data.get("output"),
-            review_score=data.get("review_score"),
-            review_feedback=data.get("review_feedback"),
-            api_calls=data.get("api_calls", 0),
-            prompt_tokens=data.get("prompt_tokens", 0),
-            completion_tokens=data.get("completion_tokens", 0),
-            estimated_cost=data.get("estimated_cost", 0.0),
-        )
+        task = cls(id=data["id"], agent_id=data["agent_id"], kind=TaskKind(data["kind"]), title=data["title"], text=data["text"], project_slug=data.get("project_slug"), status=TaskStatus(data.get("status", "pending")), meta=data.get("meta", {}), subtask_ids=data.get("subtask_ids", []), revision_of=data.get("revision_of"), parent_task_id=data.get("parent_task_id"), output=data.get("output"), review_score=data.get("review_score"), review_feedback=data.get("review_feedback"), api_calls=data.get("api_calls", 0), prompt_tokens=data.get("prompt_tokens", 0), completion_tokens=data.get("completion_tokens", 0), estimated_cost=data.get("estimated_cost", 0.0))
         for field_name in ["assigned_at", "started_at", "delivered_at", "reviewed_at", "created_at", "updated_at"]:
             if data.get(field_name):
                 setattr(task, field_name, datetime.fromisoformat(data[field_name]))
