@@ -82,7 +82,8 @@ class GeneralManager:
                 if current_task_id:
                     task = self.agent_manager.get_task(current_task_id)
                     if task and task.started_at:
-                        started = datetime.fromisoformat(task.started_at)
+                        # task.started_at is already a datetime object
+                        started = task.started_at
                         if datetime.now() - started > timedelta(minutes=30):
                             # Task running too long
                             await self._flag_stuck_task(task.id, agent_data["id"])
@@ -98,11 +99,13 @@ class GeneralManager:
         for task in all_tasks:
             if task.status in (TaskStatus.IN_PROGRESS, TaskStatus.ASSIGNED):
                 if task.started_at:
-                    started = datetime.fromisoformat(task.started_at)
+                    # task.started_at is already a datetime object
+                    started = task.started_at
                     if now - started > timedelta(minutes=45):
                         await self._handle_stuck_task(task)
                 elif task.assigned_at:
-                    assigned = datetime.fromisoformat(task.assigned_at)
+                    # task.assigned_at is already a datetime object
+                    assigned = task.assigned_at
                     if now - assigned > timedelta(minutes=10):
                         # Task assigned but not started
                         await self._reassign_task(task)
@@ -133,8 +136,12 @@ class GeneralManager:
         
         for project in projects:
             # Check if project has been inactive for too long
-            if project["updated_at"]:
-                updated = datetime.fromisoformat(project["updated_at"])
+            if project.get("updated_at"):
+                updated_str = project["updated_at"]
+                if isinstance(updated_str, str):
+                    updated = datetime.fromisoformat(updated_str)
+                else:
+                    updated = updated_str
                 if datetime.now() - updated > timedelta(days=7):
                     # Project inactive for a week
                     await self._suggest_project_continuation(project["slug"])
@@ -218,7 +225,11 @@ class GeneralManager:
             
             for scheduled_task in scheduled:
                 if "next_run" in scheduled_task:
-                    next_run = datetime.fromisoformat(scheduled_task["next_run"])
+                    next_run_str = scheduled_task["next_run"]
+                    if isinstance(next_run_str, str):
+                        next_run = datetime.fromisoformat(next_run_str)
+                    else:
+                        next_run = next_run_str
                     if now >= next_run:
                         # Create the task
                         await self.agent_manager.assign_task(
@@ -337,8 +348,8 @@ class GeneralManager:
             },
             "projects": {
                 "total": len(projects),
-                "active": sum(1 for p in projects 
-                             if datetime.now() - datetime.fromisoformat(p["updated_at"]) < timedelta(days=7)),
+                "active": sum(1 for p in projects
+                             if (lambda u: datetime.now() - (datetime.fromisoformat(u) if isinstance(u, str) else u) < timedelta(days=7))(p.get("updated_at"))),
             },
             "timestamp": datetime.now().isoformat(),
         }
