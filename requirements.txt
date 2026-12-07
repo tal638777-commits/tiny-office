@@ -1,0 +1,17 @@
+# Core
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+pydantic==2.9.2
+pydantic-settings==2.5.2
+python-dotenv==1.0.1
+anthropic>=0.125
+openai>=1.50.0
+python-multipart==0.0.9
+jinja2==3.1.4
+aiofiles==24.1.0
+aiosmtplib==3.0.1
+
+# Optional: for Cloudflare Workers deployment
+# Note: workers package has Python 2 syntax issues in v0.1
+# workers==0.1

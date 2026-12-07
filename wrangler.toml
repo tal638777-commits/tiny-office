@@ -1,0 +1,62 @@
+name = "tiny-office"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["python_workers"]
+
+[vars]
+ENVIRONMENT = "production"
+PYTHON_VERSION = "3.11"
+LLM_PROVIDER = "openai"
+PARALLEL = "3"
+BRAND_PROFILE = "We are a friendly company. Tone: warm, short, helpful. Reply in the customer's language."
+AUTO_SEND = "false"
+PM_REVIEW = "true"
+COFFEE_SECONDS = "12"
+PROJECTS_DIR = "./projects"
+EMAIL_POLL_SECONDS = "60"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tiny-office-db"
+database_id = "a58a55cf-50ce-48ea-b8f4-751fbb89928a"
+
+[[kv_namespaces]]
+binding = "R2"
+id = "c257a1173bc644ccbd9e59f175c706ea"
+
+[[queues]]
+binding = "TASK_QUEUE"
+queue_name = "tiny-office-tasks"
+
+[[queues]]
+binding = "EMAIL_QUEUE"
+queue_name = "tiny-office-emails"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[pages]
+functions_directory = "./functions"
+pages_build_output_dir = "./static"
+
+[env.production]
+vars = { ENVIRONMENT = "production", PYTHON_VERSION = "3.11", LLM_PROVIDER = "openai", PARALLEL = "3", BRAND_PROFILE = "We are a friendly company. Tone: warm, short, helpful. Reply in the customer's language.", AUTO_SEND = "false", PM_REVIEW = "true", COFFEE_SECONDS = "12", PROJECTS_DIR = "./projects", EMAIL_POLL_SECONDS = "60" }
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "tiny-office-db"
+database_id = "a58a55cf-50ce-48ea-b8f4-751fbb89928a"
+
+[[env.production.kv_namespaces]]
+binding = "R2"
+id = "c257a1173bc644ccbd9e59f175c706ea"
+
+[[env.production.queues]]
+binding = "TASK_QUEUE"
+queue_name = "tiny-office-tasks"
+
+[[env.production.queues]]
+binding = "EMAIL_QUEUE"
+queue_name = "tiny-office-emails"
+
+[env.production.triggers]
+crons = ["*/5 * * * *"]
