@@ -1,7 +1,9 @@
 """Settings API routes"""
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
+
+from ..auth import require_admin
 
 router = APIRouter()
 
@@ -32,7 +34,7 @@ async def get_settings():
 
 
 @router.post("/api/settings")
-async def save_settings(updates: Dict[str, Any]):
+async def save_settings(updates: Dict[str, Any], admin: bool = Depends(require_admin)):
     settings = app_state.get("settings")
     storage = app_state.get("storage")
     if not settings or not storage:
@@ -86,7 +88,7 @@ async def list_models(provider: str):
 
 
 @router.post("/api/test/{what}")
-async def test_connection(what: str):
+async def test_connection(what: str, admin: bool = Depends(require_admin)):
     from ..ai_providers.factory import AIProviderFactory
     from ..models.settings import AIProviderConfig
     
@@ -115,7 +117,7 @@ async def test_connection(what: str):
 
 
 @router.post("/api/pull")
-async def pull_model(model: str = ""):
+async def pull_model(model: str = "", admin: bool = Depends(require_admin)):
     settings = app_state.get("settings")
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")

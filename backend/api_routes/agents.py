@@ -1,7 +1,9 @@
 """Agents API routes"""
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
+
+from ..auth import require_admin
 
 router = APIRouter()
 
@@ -64,7 +66,7 @@ async def get_agent(agent_id: str):
 
 
 @router.post("/api/agents")
-async def create_agent(agent_data: AgentCreate):
+async def create_agent(agent_data: AgentCreate, admin: bool = Depends(require_admin)):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -96,7 +98,7 @@ async def create_agent(agent_data: AgentCreate):
 
 
 @router.patch("/api/agents/{agent_id}")
-async def update_agent(agent_id: str, updates: AgentUpdate):
+async def update_agent(agent_id: str, updates: AgentUpdate, admin: bool = Depends(require_admin)):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -121,7 +123,7 @@ async def update_agent(agent_id: str, updates: AgentUpdate):
 
 
 @router.delete("/api/agents/{agent_id}")
-async def delete_agent(agent_id: str):
+async def delete_agent(agent_id: str, admin: bool = Depends(require_admin)):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -158,7 +160,7 @@ async def get_agent_chat(agent_id: str, limit: int = 50):
 
 
 @router.post("/api/agents/{agent_id}/pause")
-async def pause_agent(agent_id: str):
+async def pause_agent(agent_id: str, admin: bool = Depends(require_admin)):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -169,7 +171,7 @@ async def pause_agent(agent_id: str):
 
 
 @router.post("/api/agents/{agent_id}/resume")
-async def resume_agent(agent_id: str):
+async def resume_agent(agent_id: str, admin: bool = Depends(require_admin)):
     agent_manager = app_state.get("agent_manager")
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
