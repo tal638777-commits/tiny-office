@@ -13,7 +13,7 @@ class AIProviderConfig:
     available_models: List[str] = field(default_factory=list)
     is_default: bool = False
     enabled: bool = True
-    
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "provider": self.provider,
@@ -24,7 +24,7 @@ class AIProviderConfig:
             "is_default": self.is_default,
             "enabled": self.enabled,
         }
-    
+
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "AIProviderConfig":
         return cls(
@@ -43,14 +43,14 @@ class Settings:
     # AI Providers
     ai_providers: Dict[str, AIProviderConfig] = field(default_factory=dict)
     default_provider: str = "ollama"
-    
+
     # Office behavior
     brand_profile: str = "We are a friendly company. Tone: warm, short, helpful. Reply in the customer's language."
     auto_send: bool = False
     pm_review: bool = True
     coffee_seconds: int = 12
     parallel_calls: int = 3
-    
+
     # Email
     imap_host: str = ""
     imap_user: str = ""
@@ -60,29 +60,29 @@ class Settings:
     smtp_user: str = ""
     smtp_pass: str = ""
     email_poll_seconds: int = 60
-    
+
     # Meta (WhatsApp/Instagram)
     webhook_verify_token: str = ""
     wa_token: str = ""
     wa_phone_id: str = ""
     ig_token: str = ""
     ig_user_id: str = ""
-    
+
     # Projects
     projects_dir: str = "./projects"
-    
+
     # Security
     secret_key: str = ""
     admin_password_hash: str = ""
     session_timeout_hours: int = 24
-    
+
     # Rate limiting
     rate_limit_requests: int = 100
     rate_limit_window_seconds: int = 60
-    
+
     # Metadata
     updated_at: datetime = field(default_factory=datetime.now)
-    
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "ai_providers": {k: v.to_dict() for k, v in self.ai_providers.items()},
@@ -113,7 +113,25 @@ class Settings:
             "rate_limit_window_seconds": self.rate_limit_window_seconds,
             "updated_at": self.updated_at.isoformat(),
         }
-    
+
+    def to_persisted_dict(self) -> Dict[str, Any]:
+        """Serialize non-secret settings only; credentials must come from environment secrets."""
+        data = self.to_dict()
+        # Clear all secret fields - they come from environment variables
+        for provider in data.get("ai_providers", {}).values():
+            provider["api_key"] = ""
+        for key in (
+            "imap_pass",
+            "smtp_pass",
+            "webhook_verify_token",
+            "wa_token",
+            "ig_token",
+            "secret_key",
+            "admin_password_hash",
+        ):
+            data[key] = ""
+        return data
+
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Settings":
         settings = cls(
@@ -150,7 +168,7 @@ class Settings:
         if "updated_at" in data:
             settings.updated_at = datetime.fromisoformat(data["updated_at"])
         return settings
-    
+
     def mask_secrets(self) -> Dict[str, Any]:
         """Return settings with secrets masked for API responses"""
         d = self.to_dict()
