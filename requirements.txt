@@ -8,6 +8,5 @@ anthropic>=0.125
 openai>=1.50.0
 python-multipart==0.0.9
 jinja2==3.1.4
-aiofiles==24.1.0
-aiomail==3.0.1
+aiosmtplib==3.0.1
 bcrypt==4.2.0
