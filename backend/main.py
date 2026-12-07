@@ -164,50 +164,31 @@ def create_app() -> FastAPI:
     return app
 
 
-def create_app() -> FastAPI:
-    """Create and configure the FastAPI application"""
-    app = FastAPI(
-        title="Tiny Office",
-        description="A multi-agent AI virtual office",
-        version="2.0.0",
-        lifespan=lifespan,
-    )
-    
-    # CORS middleware
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-    
-    # Include routers
-    app.include_router(main_router)
-    app.include_router(agents_router)
-    app.include_router(tasks_router)
-    app.include_router(projects_router)
-    app.include_router(settings_router)
-    app.include_router(health_router)
-    
-    return app
-
-
 app = create_app()
 
-# Export for Cloudflare Workers
-try:
-    from workers.asgi import entrypoint
-    worker = entrypoint(app)
-    
-    export = {
-        "fetch": worker.fetch,
-        "scheduled": worker.scheduled,
-        "queue": worker.queue,
-    }
-except ImportError:
-    # Fallback for local development
-    pass
+# Export for Cloudflare Workers (optional dependency)
+def _setup_cloudflare_export():
+    """Setup Cloudflare Workers export if workers package is available"""
+    try:
+        from workers.asgi import entrypoint
+        worker = entrypoint(app)
+        return {
+            "fetch": worker.fetch,
+            "scheduled": worker.scheduled,
+            "queue": worker.queue,
+        }
+    except ImportError:
+        # workers package not available - local development mode
+        return None
+    except SyntaxError as e:
+        # workers package has Python 2 syntax - incompatible with Python 3
+        logger.warning(f"Cloudflare Workers package has syntax error (Python 2 syntax): {e}")
+        return None
+
+# Attempt to setup Cloudflare export
+_cloudflare_export = _setup_cloudflare_export()
+if _cloudflare_export:
+    export = _cloudflare_export
 
 if __name__ == "__main__":
     import uvicorn
