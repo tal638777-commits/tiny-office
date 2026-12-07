@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/lib/app-context";
 import { OFFICE_THEMES, SCENE_LABELS } from "@/lib/sample-data";
 import type { PresenceStatus, SceneKey, TeamUser } from "@/lib/sample-data";
+import { Office3DScene } from "./Office3DScene";
 
 // Demo cycles — shared across all viewers of the Office (team-wide, not
 // per-user). Each frame is a presence map keyed by userId. In production this
@@ -224,11 +225,13 @@ function Desk({
 export function OfficeScene({
   demo = true,
   dimmed = false,
+  use3D = true,
 }: {
   demo?: boolean;
   dimmed?: boolean;
+  use3D?: boolean;
 }) {
-  const { users, prefs } = useApp();
+  const { users, prefs, connected } = useApp();
   const [frame, setFrame] = useState(0);
 
   const theme =
@@ -258,6 +261,9 @@ export function OfficeScene({
 
   const backdropKey = pickBackdropKey(presence);
 
+  // Use 3D scene when available and connected
+  const show3D = use3D && connected && !demo;
+
   return (
     <div
       className={
@@ -265,112 +271,118 @@ export function OfficeScene({
         (dimmed ? "backdrop-dim" : "")
       }
     >
-      {/* Crossfading backdrop layers — every variant is always mounted, only
-          the active one is visible, giving a smooth fade between combos. */}
-      {Object.entries(backdrops).map(([key, bg]) => (
-        <div
-          key={key}
-          aria-hidden
-          className="absolute inset-0 transition-opacity duration-[900ms] ease-in-out"
-          style={{
-            opacity: key === backdropKey ? 1 : 0,
-            background: `radial-gradient(120% 80% at 50% 20%, ${bg.via} 0%, ${bg.from} 55%, ${bg.to} 100%)`,
-          }}
-        />
-      ))}
-
-      {/* Directional key light — top-left, warm violet */}
-      <div
-        aria-hidden
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(55% 60% at 12% 0%, rgba(196,181,253,0.22), transparent 65%), radial-gradient(80% 90% at 100% 120%, rgba(0,0,0,0.5), transparent 60%)",
-        }}
-      />
-
-      <div className="relative z-10 flex flex-col">
-        <div className="flex items-center justify-between px-6 pt-6">
-          <div>
-            <div className="t-eyebrow" style={{ color: "rgba(255,255,255,0.45)" }}>
-              Live team backdrop
-            </div>
-            <div className="t-body-emph mt-1.5" style={{ color: "rgba(255,255,255,0.92)" }}>
-              {backdrops[backdropKey].label}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {users.map((u) => {
-              const s = presence[u.id] ?? "offline";
-              return (
-                <div
-                  key={u.id}
-                  className="flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-2 py-1 backdrop-blur-sm"
-                  title={`${u.name} · ${s}`}
-                >
-                  <span
-                    className="size-1.5 rounded-full transition-colors duration-700"
-                    style={{ background: statusColor(s) }}
-                  />
-                  <span className="text-[10px] font-medium text-white/80">
-                    {u.name.split(" ")[0]}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <svg
-          viewBox="0 0 720 300"
-          className="w-full h-[280px]"
-          preserveAspectRatio="xMidYMid meet"
-        >
-          <defs>
-            <pattern id="offlineHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
-            </pattern>
-            <linearGradient id="deskEdge" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="rgba(255,255,255,0.18)" />
-              <stop offset="1" stopColor="rgba(255,255,255,0.02)" />
-            </linearGradient>
-            <linearGradient id="monitorBezel" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="rgba(255,255,255,0.06)" />
-              <stop offset="1" stopColor="rgba(0,0,0,0.35)" />
-            </linearGradient>
-            <linearGradient id="screenGlare" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="rgba(255,255,255,0.4)" />
-              <stop offset="0.4" stopColor="rgba(255,255,255,0)" />
-            </linearGradient>
-            <linearGradient id="chairShade" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="rgba(255,255,255,0.03)" />
-              <stop offset="1" stopColor="rgba(0,0,0,0.35)" />
-            </linearGradient>
-            <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="rgba(255,255,255,0.05)" />
-              <stop offset="1" stopColor="rgba(0,0,0,0.35)" />
-            </linearGradient>
-          </defs>
-          {/* Floor plane — subtle horizon */}
-          <line
-            x1="0"
-            y1="245"
-            x2="720"
-            y2="245"
-            stroke="rgba(255,255,255,0.08)"
-            strokeWidth="1"
-          />
-          <rect x="0" y="245" width="720" height="55" fill="url(#floorGrad)" opacity="0.4" />
-          {users.slice(0, 3).map((u, i) => (
-            <Desk
-              key={u.id}
-              user={u}
-              status={presence[u.id] ?? "offline"}
-              x={40 + i * 230}
+      {show3D ? (
+        <Office3DScene className="h-[280px] w-full" />
+      ) : (
+        <>
+          {/* Crossfading backdrop layers — every variant is always mounted, only
+              the active one is visible, giving a smooth fade between combos. */}
+          {Object.entries(backdrops).map(([key, bg]) => (
+            <div
+              key={key}
+              aria-hidden
+              className="absolute inset-0 transition-opacity duration-[900ms] ease-in-out"
+              style={{
+                opacity: key === backdropKey ? 1 : 0,
+                background: `radial-gradient(120% 80% at 50% 20%, ${bg.via} 0%, ${bg.from} 55%, ${bg.to} 100%)`,
+              }}
             />
           ))}
-        </svg>
-      </div>
+
+          {/* Directional key light — top-left, warm violet */}
+          <div
+            aria-hidden
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(55% 60% at 12% 0%, rgba(196,181,253,0.22), transparent 65%), radial-gradient(80% 90% at 100% 120%, rgba(0,0,0,0.5), transparent 60%)",
+            }}
+          />
+
+          <div className="relative z-10 flex flex-col">
+            <div className="flex items-center justify-between px-6 pt-6">
+              <div>
+                <div className="t-eyebrow" style={{ color: "rgba(255,255,255,0.45)" }}>
+                  Live team backdrop
+                </div>
+                <div className="t-body-emph mt-1.5" style={{ color: "rgba(255,255,255,0.92)" }}>
+                  {backdrops[backdropKey].label}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {users.map((u) => {
+                  const s = presence[u.id] ?? "offline";
+                  return (
+                    <div
+                      key={u.id}
+                      className="flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-2 py-1 backdrop-blur-sm"
+                      title={`${u.name} · ${s}`}
+                    >
+                      <span
+                        className="size-1.5 rounded-full transition-colors duration-700"
+                        style={{ background: statusColor(s) }}
+                      />
+                      <span className="text-[10px] font-medium text-white/80">
+                        {u.name.split(" ")[0]}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <svg
+              viewBox="0 0 720 300"
+              className="w-full h-[280px]"
+              preserveAspectRatio="xMidYMid meet"
+            >
+              <defs>
+                <pattern id="offlineHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+                </pattern>
+                <linearGradient id="deskEdge" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="rgba(255,255,255,0.18)" />
+                  <stop offset="1" stopColor="rgba(255,255,255,0.02)" />
+                </linearGradient>
+                <linearGradient id="monitorBezel" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="rgba(255,255,255,0.06)" />
+                  <stop offset="1" stopColor="rgba(0,0,0,0.35)" />
+                </linearGradient>
+                <linearGradient id="screenGlare" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="rgba(255,255,255,0.4)" />
+                  <stop offset="0.4" stopColor="rgba(255,255,255,0)" />
+                </linearGradient>
+                <linearGradient id="chairShade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="rgba(255,255,255,0.03)" />
+                  <stop offset="1" stopColor="rgba(0,0,0,0.35)" />
+                </linearGradient>
+                <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="rgba(255,255,255,0.05)" />
+                  <stop offset="1" stopColor="rgba(0,0,0,0.35)" />
+                </linearGradient>
+              </defs>
+              {/* Floor plane — subtle horizon */}
+              <line
+                x1="0"
+                y1="245"
+                x2="720"
+                y2="245"
+                stroke="rgba(255,255,255,0.08)"
+                strokeWidth="1"
+              />
+              <rect x="0" y="245" width="720" height="55" fill="url(#floorGrad)" opacity="0.4" />
+              {users.slice(0, 3).map((u, i) => (
+                <Desk
+                  key={u.id}
+                  user={u}
+                  status={presence[u.id] ?? "offline"}
+                  x={40 + i * 230}
+                />
+              ))}
+            </svg>
+          </div>
+        </>
+      )}
     </div>
   );
 }

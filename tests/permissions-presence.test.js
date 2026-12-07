@@ -24,7 +24,12 @@ async function waitFor(check, timeoutMs = 6000) {
 
 test('shutdown grants are admin-only and connection presence cannot be set Away', async () => {
   const dbName = `permission-test-${crypto.randomUUID()}.db`;
-  const dbPath = path.join(root, 'scratch', dbName);
+  const scratchDir = path.join(root, 'scratch');
+  const dbPath = path.join(scratchDir, dbName);
+  
+  // Ensure scratch directory exists
+  fs.mkdirSync(scratchDir, { recursive: true });
+  
   const seedDb = new sqlite3.Database(dbPath);
   const run = (sql, args = []) => new Promise((resolve, reject) => seedDb.run(sql, args, (err) => err ? reject(err) : resolve()));
   await run(`CREATE TABLE users (
