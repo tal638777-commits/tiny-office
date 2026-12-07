@@ -1,5 +1,5 @@
-<<<<<<< HEAD
-﻿<!doctype html>
+﻿<<<<<<< HEAD
+ï»¿<!doctype html>
 =======
 <!doctype html>
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
@@ -94,6 +94,40 @@ code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 
 .tchip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:4px solid var(--c);padding-left:4px;margin-top:3px}
 </style></head><body>
 <<<<<<< HEAD
+<header><h1>Ã°Å¸Â§Â± Tiny Office <span style="font-weight:600;color:var(--muted);font-size:14px">virtual AI agency</span></h1>
+ <div class="pills"><span class="pill nav" onclick="open_('sara')">Ã°Å¸â€ºÅ½Ã¯Â¸Â Talk to Sara</span><span class="pill nav" onclick="open_('max')">Ã°Å¸â€œÅ  Summary</span>
+ <span class="pill nav" onclick="openBoard()">Ã°Å¸â€œâ€¹ Board</span><span class="pill nav" onclick="openCal()">Ã°Å¸â€œâ€¦ Calendar</span><span class="pill nav" onclick="openArchive()">Ã°Å¸â€”â€žÃ¯Â¸Â Archive</span><span class="pill nav" onclick="openManager('office')">Ã¢Å¾â€¢ Team</span></div>
+ <div class="pills" onclick="openManager('connections')"><span class="pill"><span class="dot" id="hb"></span>AI brain</span><span class="pill"><span class="dot" id="he"></span>Email</span>
+ <span class="pill"><span class="dot" id="hw"></span>WhatsApp</span><span class="pill"><span class="dot" id="hi"></span>Instagram</span><span class="pill" id="rv">Ã°Å¸â€œÂ¬ 0 to review</span></div></header>
+<div class="wrap"><div id="stage"><div id="ui"></div><div class="ctl"><button onclick="zoom(.85)" title="Zoom in">Ã¯Â¼â€¹</button><button onclick="zoom(1.18)" title="Zoom out">Ã¯Â¼Â</button><button onclick="resetView()" title="Reset view">Ã¢Å¸Â²</button></div></div>
+ <div class="muted" style="margin-top:8px">Drag to move around Ã‚Â· scroll to zoom Ã‚Â· click anyone to talk to them Ã‚Â· click the wall board or the archive room</div></div>
+<div id="shade" onclick="closeD()"></div><aside id="drawer"></aside>
+<div id="modal" onclick="if(event.target===this)closeM()"><div class="mbox"><div class="mhead"><h2 id="mt"></h2><div id="mx" class="row" style="margin:0"></div><button class="x" onclick="closeM()">Ã¢Å“â€¢</button></div><div class="mbody" id="mb"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* ---- the team: one avatar system (c = body, head, belly Ã‚Â· t = UI tone Ã‚Â· i = item icon) ---- */
+const P={
+ boss:{name:"Boto",role:"Manager Ã‚Â· settings",emo:"Ã°Å¸Â¤â€“",i:"Ã¢Å¡â„¢Ã¯Â¸Â",t:"#9aa7c7",c:["#9aa7c7","#b8c4e0","#dfe6f5"]},
+ sara:{name:"Sara",role:"Secretary Ã‚Â· tell me what you need",emo:"Ã°Å¸Â¦â€°",i:"Ã°Å¸â€ºÅ½Ã¯Â¸Â",t:"#a9744f",c:["#a9744f","#c9956b","#f3dfc6"]},
+ max:{name:"Max",role:"Project Manager",emo:"Ã°Å¸Â¦Â",i:"Ã°Å¸â€œÅ ",t:"#e0a840",c:["#e0a840","#ecbb5c","#fff1d6"]},
+ ollie:{name:"Ollie",role:"Office Boy",emo:"Ã°Å¸ÂÂ¹",i:"Ã°Å¸Â§Â¹",t:"#e8a56b",c:["#e8a56b","#f2bb84","#fff3e0"],s:1.3},
+ sam:{name:"Sam",role:"Marketing Strategist",emo:"Ã°Å¸Â¦Å ",i:"Ã°Å¸â€œË†",t:"#ff8a3d",c:["#ff8a3d","#ff9b52","#fff3e6"],ph:"Plan a 2-week campaign for our winter offers"},
+ mira:{name:"Mira",role:"Email Manager",emo:"Ã°Å¸ÂÂ°",i:"Ã°Å¸â€œÂ§",t:"#ff86b0",c:["#ffd1e3","#fff0f6","#fff"],ph:"Write a newsletter about our new summer packages"},
+ wally:{name:"Wally",role:"WhatsApp Support",emo:"Ã°Å¸ÂÂ¸",i:"Ã°Å¸â€™Â¬",t:"#3fbf7f",c:["#6fd16b","#7fe07a","#d9f7c8"],ph:"Write a WhatsApp broadcast for a weekend discount"},
+ iggy:{name:"Iggy",role:"Instagram Creator",emo:"Ã°Å¸ÂÂ¼",i:"Ã°Å¸â€œÂ¸",t:"#2d3047",c:["#2d3047","#ffffff","#ffffff"],limb:"#2d3047",s:1.4,ph:"Write 3 captions for a beach resort post"},
+ wren:{name:"Wren",role:"Content Writer",emo:"Ã°Å¸ÂÂ¤",i:"Ã¢Å“ÂÃ¯Â¸Â",t:"#e0a800",c:["#ffd84d","#ffe27a","#fff6c7"],s:1.35,ph:"Write a blog post: 10 hidden gems in Bali"},
+ rex:{name:"Rex",role:"SEO Specialist",emo:"Ã°Å¸ÂÂ¶",i:"Ã°Å¸â€Å½",t:"#c98b4a",c:["#d9a066","#e6b07a","#fbe9d4"],ph:"Keyword research for 'family holidays Saudi Arabia'"},
+ dex:{name:"Dex",role:"Ads & Analytics",emo:"Ã°Å¸Â¦Â",i:"Ã°Å¸â€œÂ£",t:"#7d808c",c:["#8d8f99","#a3a5ae","#e3e4e8"],ph:"Plan a 5,000 SAR Snapchat + TikTok campaign for Umrah packages"},
+ vito:{name:"Vito",role:"Video Editor",emo:"Ã°Å¸ÂÂµ",i:"Ã°Å¸Å½Â¬",t:"#ff4d6d",c:["#8b5e3c","#9e6d48","#f0d2b0"],ph:"Script + shot list for a 30s Reel about Maldives honeymoon"},
+ gigi:{name:"Gigi",role:"Graphic Designer",emo:"Ã°Å¸Â¦â€ž",i:"Ã°Å¸Å½Â¨",t:"#b28cff",c:["#f6e6ff","#ffffff","#ffe0f4"],ph:"Design an SVG logo + color palette for our kids' camp brand"},
+ momo:{name:"Momo",role:"Mobile App Developer",emo:"Ã°Å¸ÂÂ¨",i:"Ã°Å¸â€œÂ±",t:"#5fa8ff",c:["#a7adb8","#bcc2cc","#eef0f3"],ph:"Build a Flutter app to browse and book holiday packages"},
+ webb:{name:"Webb",role:"Web Developer",emo:"Ã°Å¸ÂÂ§",i:"Ã°Å¸Å’Â",t:"#34405e",c:["#34405e","#34405e","#ffffff"],leg:"#ffa62b",ph:"Build a landing page for our summer offers"}};
+const WORK=["sam","mira","wally","iggy","wren","rex","dex","vito","gigi","momo","webb"];
+const TEAM=/*TEAM*/null||{offices:[],agents:[],brains:{},providers:{}};
+for(const a of TEAM.agents){P[a.id]={name:a.name,role:a.role,emo:a.emoji||"Ã°Å¸â„¢â€š",i:a.item||"Ã¢Â­Â",t:a.tone||"#5fa8ff",c:a.colors||["#8ad0ff","#a8dcff","#ffffff"],
+ s:+a.scale||1.5,style:a.style,hat:a.hat,hold:a.hold,custom:true,ph:`Give ${a.name} a taskÃ¢â‚¬Â¦`};WORK.push(a.id)}
+=======
 <header><h1>ðŸ§± Tiny Office <span style="font-weight:600;color:var(--muted);font-size:14px">virtual AI agency</span></h1>
  <div class="pills"><span class="pill nav" onclick="open_('sara')">ðŸ›Žï¸ Talk to Sara</span><span class="pill nav" onclick="open_('max')">ðŸ“Š Summary</span>
  <span class="pill nav" onclick="openBoard()">ðŸ“‹ Board</span><span class="pill nav" onclick="openCal()">ðŸ“… Calendar</span><span class="pill nav" onclick="openArchive()">ðŸ—„ï¸ Archive</span><span class="pill nav" onclick="openManager('office')">âž• Team</span></div>
@@ -127,40 +161,6 @@ const WORK=["sam","mira","wally","iggy","wren","rex","dex","vito","gigi","momo",
 const TEAM=/*TEAM*/null||{offices:[],agents:[],brains:{},providers:{}};
 for(const a of TEAM.agents){P[a.id]={name:a.name,role:a.role,emo:a.emoji||"ðŸ™‚",i:a.item||"â­",t:a.tone||"#5fa8ff",c:a.colors||["#8ad0ff","#a8dcff","#ffffff"],
  s:+a.scale||1.5,style:a.style,hat:a.hat,hold:a.hold,custom:true,ph:`Give ${a.name} a taskâ€¦`};WORK.push(a.id)}
-=======
-<header><h1>🧱 Tiny Office <span style="font-weight:600;color:var(--muted);font-size:14px">virtual AI agency</span></h1>
- <div class="pills"><span class="pill nav" onclick="open_('sara')">🛎️ Talk to Sara</span><span class="pill nav" onclick="open_('max')">📊 Summary</span>
- <span class="pill nav" onclick="openBoard()">📋 Board</span><span class="pill nav" onclick="openCal()">📅 Calendar</span><span class="pill nav" onclick="openArchive()">🗄️ Archive</span><span class="pill nav" onclick="openManager('office')">➕ Team</span></div>
- <div class="pills" onclick="openManager('connections')"><span class="pill"><span class="dot" id="hb"></span>AI brain</span><span class="pill"><span class="dot" id="he"></span>Email</span>
- <span class="pill"><span class="dot" id="hw"></span>WhatsApp</span><span class="pill"><span class="dot" id="hi"></span>Instagram</span><span class="pill" id="rv">📬 0 to review</span></div></header>
-<div class="wrap"><div id="stage"><div id="ui"></div><div class="ctl"><button onclick="zoom(.85)" title="Zoom in">＋</button><button onclick="zoom(1.18)" title="Zoom out">－</button><button onclick="resetView()" title="Reset view">⟲</button></div></div>
- <div class="muted" style="margin-top:8px">Drag to move around · scroll to zoom · click anyone to talk to them · click the wall board or the archive room</div></div>
-<div id="shade" onclick="closeD()"></div><aside id="drawer"></aside>
-<div id="modal" onclick="if(event.target===this)closeM()"><div class="mbox"><div class="mhead"><h2 id="mt"></h2><div id="mx" class="row" style="margin:0"></div><button class="x" onclick="closeM()">✕</button></div><div class="mbody" id="mb"></div></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-/* ---- the team: one avatar system (c = body, head, belly · t = UI tone · i = item icon) ---- */
-const P={
- boss:{name:"Boto",role:"Manager · settings",emo:"🤖",i:"⚙️",t:"#9aa7c7",c:["#9aa7c7","#b8c4e0","#dfe6f5"]},
- sara:{name:"Sara",role:"Secretary · tell me what you need",emo:"🦉",i:"🛎️",t:"#a9744f",c:["#a9744f","#c9956b","#f3dfc6"]},
- max:{name:"Max",role:"Project Manager",emo:"🦁",i:"📊",t:"#e0a840",c:["#e0a840","#ecbb5c","#fff1d6"]},
- ollie:{name:"Ollie",role:"Office Boy",emo:"🐹",i:"🧹",t:"#e8a56b",c:["#e8a56b","#f2bb84","#fff3e0"],s:1.3},
- sam:{name:"Sam",role:"Marketing Strategist",emo:"🦊",i:"📈",t:"#ff8a3d",c:["#ff8a3d","#ff9b52","#fff3e6"],ph:"Plan a 2-week campaign for our winter offers"},
- mira:{name:"Mira",role:"Email Manager",emo:"🐰",i:"📧",t:"#ff86b0",c:["#ffd1e3","#fff0f6","#fff"],ph:"Write a newsletter about our new summer packages"},
- wally:{name:"Wally",role:"WhatsApp Support",emo:"🐸",i:"💬",t:"#3fbf7f",c:["#6fd16b","#7fe07a","#d9f7c8"],ph:"Write a WhatsApp broadcast for a weekend discount"},
- iggy:{name:"Iggy",role:"Instagram Creator",emo:"🐼",i:"📸",t:"#2d3047",c:["#2d3047","#ffffff","#ffffff"],limb:"#2d3047",s:1.4,ph:"Write 3 captions for a beach resort post"},
- wren:{name:"Wren",role:"Content Writer",emo:"🐤",i:"✍️",t:"#e0a800",c:["#ffd84d","#ffe27a","#fff6c7"],s:1.35,ph:"Write a blog post: 10 hidden gems in Bali"},
- rex:{name:"Rex",role:"SEO Specialist",emo:"🐶",i:"🔎",t:"#c98b4a",c:["#d9a066","#e6b07a","#fbe9d4"],ph:"Keyword research for 'family holidays Saudi Arabia'"},
- dex:{name:"Dex",role:"Ads & Analytics",emo:"🦝",i:"📣",t:"#7d808c",c:["#8d8f99","#a3a5ae","#e3e4e8"],ph:"Plan a 5,000 SAR Snapchat + TikTok campaign for Umrah packages"},
- vito:{name:"Vito",role:"Video Editor",emo:"🐵",i:"🎬",t:"#ff4d6d",c:["#8b5e3c","#9e6d48","#f0d2b0"],ph:"Script + shot list for a 30s Reel about Maldives honeymoon"},
- gigi:{name:"Gigi",role:"Graphic Designer",emo:"🦄",i:"🎨",t:"#b28cff",c:["#f6e6ff","#ffffff","#ffe0f4"],ph:"Design an SVG logo + color palette for our kids' camp brand"},
- momo:{name:"Momo",role:"Mobile App Developer",emo:"🐨",i:"📱",t:"#5fa8ff",c:["#a7adb8","#bcc2cc","#eef0f3"],ph:"Build a Flutter app to browse and book holiday packages"},
- webb:{name:"Webb",role:"Web Developer",emo:"🐧",i:"🌐",t:"#34405e",c:["#34405e","#34405e","#ffffff"],leg:"#ffa62b",ph:"Build a landing page for our summer offers"}};
-const WORK=["sam","mira","wally","iggy","wren","rex","dex","vito","gigi","momo","webb"];
-const TEAM=/*TEAM*/null||{offices:[],agents:[],brains:{},providers:{}};
-for(const a of TEAM.agents){P[a.id]={name:a.name,role:a.role,emo:a.emoji||"🙂",i:a.item||"⭐",t:a.tone||"#5fa8ff",c:a.colors||["#8ad0ff","#a8dcff","#ffffff"],
- s:+a.scale||1.5,style:a.style,hat:a.hat,hold:a.hold,custom:true,ph:`Give ${a.name} a task…`};WORK.push(a.id)}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 let S={agents:[],tasks:[]},H={},edits={},PROJ=[];
 
@@ -184,13 +184,13 @@ function tiles(a,b,n){const c=document.createElement("canvas");c.width=c.height=
 const pickables=[];const tagPick=(o,id)=>{o.traverse(m=>{if(m.isMesh){m.userData.pick=id;pickables.push(m)}})};
 
 <<<<<<< HEAD
+// ===== floor plan: back row (z -14..-2) Ã‚Â· corridor (z -2..2) Ã‚Â· front row (z 2..14), x -22..30 =====
+//  back : Ã°Å¸â€˜â€ GM (-22..-12) Ã‚Â· Ã°Å¸â€œÅ  PM (-12..-4) Ã‚Â· Ã°Å¸â€™Â» Marketing (-4..22) Ã‚Â· Ã°Å¸â€”â€žÃ¯Â¸Â Archive (22..30)
+//  front: Ã¢Ëœâ€¢ Lounge (-22..-10) Ã‚Â· Ã°Å¸â€ºÅ½Ã¯Â¸Â Front office (-10..0) Ã‚Â· Ã°Å¸Å½Â¨ Creative (0..14) Ã‚Â· Ã°Å¸â€˜Â¨Ã¢â‚¬ÂÃ°Å¸â€™Â» Dev (14..30)
+=======
 // ===== floor plan: back row (z -14..-2) Â· corridor (z -2..2) Â· front row (z 2..14), x -22..30 =====
 //  back : ðŸ‘” GM (-22..-12) Â· ðŸ“Š PM (-12..-4) Â· ðŸ’» Marketing (-4..22) Â· ðŸ—„ï¸ Archive (22..30)
 //  front: â˜• Lounge (-22..-10) Â· ðŸ›Žï¸ Front office (-10..0) Â· ðŸŽ¨ Creative (0..14) Â· ðŸ‘¨â€ðŸ’» Dev (14..30)
-=======
-// ===== floor plan: back row (z -14..-2) · corridor (z -2..2) · front row (z 2..14), x -22..30 =====
-//  back : 👔 GM (-22..-12) · 📊 PM (-12..-4) · 💻 Marketing (-4..22) · 🗄️ Archive (22..30)
-//  front: ☕ Lounge (-22..-10) · 🛎️ Front office (-10..0) · 🎨 Creative (0..14) · 👨‍💻 Dev (14..30)
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 const RM=[{id:"gm",x0:-22,x1:-12,b:1,door:-14},{id:"pm",x0:-12,x1:-4,b:1,door:-8},{id:"mkt",x0:-4,x1:22,b:1,door:9},{id:"arch",x0:22,x1:30,b:1,door:26},
  {id:"lounge",x0:-22,x1:-10,b:0,door:-13},{id:"front",x0:-10,x1:0,b:0,door:-5},{id:"cre",x0:0,x1:14,b:0,door:7},{id:"dev",x0:14,x1:30,b:0,door:22}];
@@ -215,15 +215,15 @@ for(const r of RM.filter(r=>r.custom)){if(r.b){box(.3,2.4,12,glass,r.x0,1.35,-8)
 // project board (marketing wall, live counts, click to open)
 const BC=document.createElement("canvas");BC.width=512;BC.height=256;const BT=new THREE.CanvasTexture(BC);let boardKey="";
 <<<<<<< HEAD
+function drawBoard(c){const g=BC.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,512,256);g.fillStyle="#2d3047";g.font="bold 36px sans-serif";g.fillText("Ã°Å¸â€œâ€¹ PROJECT BOARD",20,48);
+ [["Ã°Å¸â€œÂ¥ To do",c.queued,"#9aa7c7"],["Ã¢Å“ÂÃ¯Â¸Â Working",c.working,"#5fa8ff"],["Ã°Å¸â€œÂ¬ Review",c.review,"#ffb02e"],["Ã¢Å“â€¦ Done",c.done,"#3fbf7f"]].forEach(([l,n,col],i)=>{
+  g.fillStyle="#2d3047";g.font="26px sans-serif";g.fillText(`${l}: ${n}`,24,96+i*38);g.fillStyle=col;g.fillRect(270,74+i*38,Math.min(220,10+n*14),26)});
+ g.fillStyle="#7a8199";g.font="20px sans-serif";g.fillText("click to open Ã¢â€ â€”",350,246);BT.needsUpdate=true}
+=======
 function drawBoard(c){const g=BC.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,512,256);g.fillStyle="#2d3047";g.font="bold 36px sans-serif";g.fillText("ðŸ“‹ PROJECT BOARD",20,48);
  [["ðŸ“¥ To do",c.queued,"#9aa7c7"],["âœï¸ Working",c.working,"#5fa8ff"],["ðŸ“¬ Review",c.review,"#ffb02e"],["âœ… Done",c.done,"#3fbf7f"]].forEach(([l,n,col],i)=>{
   g.fillStyle="#2d3047";g.font="26px sans-serif";g.fillText(`${l}: ${n}`,24,96+i*38);g.fillStyle=col;g.fillRect(270,74+i*38,Math.min(220,10+n*14),26)});
  g.fillStyle="#7a8199";g.font="20px sans-serif";g.fillText("click to open â†—",350,246);BT.needsUpdate=true}
-=======
-function drawBoard(c){const g=BC.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,512,256);g.fillStyle="#2d3047";g.font="bold 36px sans-serif";g.fillText("📋 PROJECT BOARD",20,48);
- [["📥 To do",c.queued,"#9aa7c7"],["✍️ Working",c.working,"#5fa8ff"],["📬 Review",c.review,"#ffb02e"],["✅ Done",c.done,"#3fbf7f"]].forEach(([l,n,col],i)=>{
-  g.fillStyle="#2d3047";g.font="26px sans-serif";g.fillText(`${l}: ${n}`,24,96+i*38);g.fillStyle=col;g.fillRect(270,74+i*38,Math.min(220,10+n*14),26)});
- g.fillStyle="#7a8199";g.font="20px sans-serif";g.fillText("click to open ↗",350,246);BT.needsUpdate=true}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 {const b=new THREE.Group();scene.add(b);box(6,3,.15,TRIM,9,3.4,-13.9,b);box(5.6,2.6,.1,new THREE.MeshStandardMaterial({map:BT}),9,3.4,-13.8,b);tagPick(b,"board");drawBoard({queued:0,working:0,review:0,done:0})}
 // wall calendar (project manager's office; dots = days with work; click to open)
@@ -231,9 +231,9 @@ const CC=document.createElement("canvas");CC.width=CC.height=256;const CT=new TH
 function drawCal(days){const g=CC.getContext("2d"),now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
  g.fillStyle="#fff";g.fillRect(0,0,256,256);g.fillStyle="#ff7a59";g.fillRect(0,0,256,46);g.fillStyle="#fff";g.font="bold 24px sans-serif";g.textAlign="center";
 <<<<<<< HEAD
- g.fillText("ðŸ“… "+now.toLocaleString("en",{month:"long"}).toUpperCase(),128,32);g.font="bold 13px sans-serif";g.fillStyle="#7a8199";"MTWTFSS".split("").forEach((d,i)=>g.fillText(d,22+i*35,66));
+ g.fillText("Ã°Å¸â€œâ€¦ "+now.toLocaleString("en",{month:"long"}).toUpperCase(),128,32);g.font="bold 13px sans-serif";g.fillStyle="#7a8199";"MTWTFSS".split("").forEach((d,i)=>g.fillText(d,22+i*35,66));
 =======
- g.fillText("📅 "+now.toLocaleString("en",{month:"long"}).toUpperCase(),128,32);g.font="bold 13px sans-serif";g.fillStyle="#7a8199";"MTWTFSS".split("").forEach((d,i)=>g.fillText(d,22+i*35,66));
+ g.fillText("ðŸ“… "+now.toLocaleString("en",{month:"long"}).toUpperCase(),128,32);g.font="bold 13px sans-serif";g.fillStyle="#7a8199";"MTWTFSS".split("").forEach((d,i)=>g.fillText(d,22+i*35,66));
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
  for(let d=1;d<=n;d++){const k=first+d-1,cx=22+(k%7)*35,cy=90+(k/7|0)*32;if(d===now.getDate()){g.fillStyle="#ff7a59";g.fillRect(cx-15,cy-17,30,26)}
   g.fillStyle=d===now.getDate()?"#fff":"#2d3047";g.font="bold 14px sans-serif";g.fillText(d,cx,cy);if(days[d]){g.fillStyle=days[d]>2?"#3fbf7f":"#5fa8ff";g.beginPath();g.arc(cx,cy+7,3.5,0,7);g.fill()}}
@@ -318,13 +318,13 @@ const ACC={
   box(.3,.5,.06,"#2d3047",0,-.78,.24,A.arms[0]);box(.24,.4,.02,mat("#7fd4ff",{emissive:0x3fa8ff,emissiveIntensity:.5}),0,-.78,.28,A.arms[0])},
  webb(A,h){box(1,.72,.04,"#fff",0,.52,.552,h);box(.3,.14,.24,"#ffa62b",0,.4,.64,h);box(1.36,.36,1.16,"#ff7a59",0,1.2,0,h);box(.26,.26,.26,"#fff",0,1.5,0,h)}};
 <<<<<<< HEAD
+const STYLES={plain:"Plain",sam:"Ã°Å¸Â¦Å  Fox",mira:"Ã°Å¸ÂÂ° Bunny",wally:"Ã°Å¸ÂÂ¸ Frog + headset",iggy:"Ã°Å¸ÂÂ¼ Panda",sara:"Ã°Å¸Â¦â€° Owl",max:"Ã°Å¸Â¦Â Lion",ollie:"Ã°Å¸ÂÂ¹ Hamster",wren:"Ã°Å¸ÂÂ¤ Chick",rex:"Ã°Å¸ÂÂ¶ Dog",dex:"Ã°Å¸Â¦Â Raccoon",vito:"Ã°Å¸ÂÂµ Monkey",gigi:"Ã°Å¸Â¦â€ž Unicorn",momo:"Ã°Å¸ÂÂ¨ Koala",webb:"Ã°Å¸ÂÂ§ Penguin",boss:"Ã°Å¸Â¤â€“ Robot"};
+const HATS={none:"None",cap:"Ã°Å¸Â§Â¢ Cap",beanie:"Ã°Å¸Â§Â¶ Beanie",crown:"Ã°Å¸â€˜â€˜ Crown",tophat:"Ã°Å¸Å½Â© Top hat",headphones:"Ã°Å¸Å½Â§ Headphones",bow:"Ã°Å¸Å½â‚¬ Bow"};
+const HOLDS={none:"Nothing",laptop:"Ã°Å¸â€™Â» Laptop",phone:"Ã°Å¸â€œÂ± Phone",clipboard:"Ã°Å¸â€œâ€¹ Clipboard",brush:"Ã°Å¸â€“Å’Ã¯Â¸Â Brush",pencil:"Ã¢Å“ÂÃ¯Â¸Â Pencil",megaphone:"Ã°Å¸â€œÂ£ Megaphone",camera:"Ã°Å¸â€œÂ· Camera"};
+=======
 const STYLES={plain:"Plain",sam:"ðŸ¦Š Fox",mira:"ðŸ° Bunny",wally:"ðŸ¸ Frog + headset",iggy:"ðŸ¼ Panda",sara:"ðŸ¦‰ Owl",max:"ðŸ¦ Lion",ollie:"ðŸ¹ Hamster",wren:"ðŸ¤ Chick",rex:"ðŸ¶ Dog",dex:"ðŸ¦ Raccoon",vito:"ðŸµ Monkey",gigi:"ðŸ¦„ Unicorn",momo:"ðŸ¨ Koala",webb:"ðŸ§ Penguin",boss:"ðŸ¤– Robot"};
 const HATS={none:"None",cap:"ðŸ§¢ Cap",beanie:"ðŸ§¶ Beanie",crown:"ðŸ‘‘ Crown",tophat:"ðŸŽ© Top hat",headphones:"ðŸŽ§ Headphones",bow:"ðŸŽ€ Bow"};
 const HOLDS={none:"Nothing",laptop:"ðŸ’» Laptop",phone:"ðŸ“± Phone",clipboard:"ðŸ“‹ Clipboard",brush:"ðŸ–Œï¸ Brush",pencil:"âœï¸ Pencil",megaphone:"ðŸ“£ Megaphone",camera:"ðŸ“· Camera"};
-=======
-const STYLES={plain:"Plain",sam:"🦊 Fox",mira:"🐰 Bunny",wally:"🐸 Frog + headset",iggy:"🐼 Panda",sara:"🦉 Owl",max:"🦁 Lion",ollie:"🐹 Hamster",wren:"🐤 Chick",rex:"🐶 Dog",dex:"🦝 Raccoon",vito:"🐵 Monkey",gigi:"🦄 Unicorn",momo:"🐨 Koala",webb:"🐧 Penguin",boss:"🤖 Robot"};
-const HATS={none:"None",cap:"🧢 Cap",beanie:"🧶 Beanie",crown:"👑 Crown",tophat:"🎩 Top hat",headphones:"🎧 Headphones",bow:"🎀 Bow"};
-const HOLDS={none:"Nothing",laptop:"💻 Laptop",phone:"📱 Phone",clipboard:"📋 Clipboard",brush:"🖌️ Brush",pencil:"✏️ Pencil",megaphone:"📣 Megaphone",camera:"📷 Camera"};
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 function extras(A,h,p){const c=p.t||"#5fa8ff",a=A.arms[0];
  ({cap(){box(1.36,.28,1.16,c,0,1.26,0,h);box(1,.08,.5,c,0,1.13,.75,h)},beanie(){box(1.36,.36,1.16,c,0,1.2,0,h);box(.26,.26,.26,"#fff",0,1.5,0,h)},
@@ -352,28 +352,28 @@ function creature(k,p=P[k],parent=scene,pickable=true){
 // HTML overlay labels
 const tag=(cls,txt="")=>{const d=document.createElement("div");d.className=cls;d.textContent=txt;ui.appendChild(d);return d};
 <<<<<<< HEAD
+const ROOMS=[["Ã°Å¸â€˜â€ General Manager",-17,6.9,-14],["Ã°Å¸â€œÅ  Project Manager",-8,6.9,-14],["Ã°Å¸â€™Â» Marketing team",16,6.9,-14],["Ã°Å¸â€”â€žÃ¯Â¸Â Archive Ã¢â€ â€”",26,6.9,-14,"archive"],
+ ["Ã¢Ëœâ€¢ Lounge",-16,2.7,2.3],["Ã°Å¸â€ºÅ½Ã¯Â¸Â Front office",-5,2.7,2.3],["Ã°Å¸Å½Â¨ Creative team",7,2.7,2.3],["Ã°Å¸â€˜Â¨Ã¢â‚¬ÂÃ°Å¸â€™Â» Dev team",22,2.7,2.3],
+ ["Ã°Å¸â€œâ€¹ Project board Ã¢â€ â€”",9,5.3,-13.7,"board"],["Ã°Å¸â€œâ€¦ Calendar Ã¢â€ â€”",-8,5.6,-13.7,"calendar"],
+=======
 const ROOMS=[["ðŸ‘” General Manager",-17,6.9,-14],["ðŸ“Š Project Manager",-8,6.9,-14],["ðŸ’» Marketing team",16,6.9,-14],["ðŸ—„ï¸ Archive â†—",26,6.9,-14,"archive"],
  ["â˜• Lounge",-16,2.7,2.3],["ðŸ›Žï¸ Front office",-5,2.7,2.3],["ðŸŽ¨ Creative team",7,2.7,2.3],["ðŸ‘¨â€ðŸ’» Dev team",22,2.7,2.3],
  ["ðŸ“‹ Project board â†—",9,5.3,-13.7,"board"],["ðŸ“… Calendar â†—",-8,5.6,-13.7,"calendar"],
-=======
-const ROOMS=[["👔 General Manager",-17,6.9,-14],["📊 Project Manager",-8,6.9,-14],["💻 Marketing team",16,6.9,-14],["🗄️ Archive ↗",26,6.9,-14,"archive"],
- ["☕ Lounge",-16,2.7,2.3],["🛎️ Front office",-5,2.7,2.3],["🎨 Creative team",7,2.7,2.3],["👨‍💻 Dev team",22,2.7,2.3],
- ["📋 Project board ↗",9,5.3,-13.7,"board"],["📅 Calendar ↗",-8,5.6,-13.7,"calendar"],
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
  ...RM.filter(r=>r.custom).map(r=>[`${r.custom.emoji} ${r.custom.name}`,(r.x0+r.x1)/2,r.b?6.9:2.7,r.b?-14:2.3])].map(([t,x,y,z,go])=>{const el=tag("room"+(go?" go":""),t);if(go)el.onclick=()=>open_(go);return{el,v:new THREE.Vector3(x,y,z)}});
 const AG={};
 for(const id in P){const a=creature(id),s=SEAT[id]||HOME;a.pos=new THREE.Vector3(s[0],.15,s[1]);a.g.position.copy(a.pos);a.path=[];a.status="idle";a.off=Math.random()*10;
  a.bubble=tag("bubble");a.name=tag("name",`${P[id].emo} ${P[id].name}`);a.zz=tag("zz");AG[id]=a}
 <<<<<<< HEAD
+AG.boss.statusText="Ã¢Å¡â„¢Ã¯Â¸Â click me for settings";AG.boss.bubble.textContent=AG.boss.statusText;
+
+/* ---- walking ---- */
+// every room has one door onto the corridor (z = 0); inside a room walk along its inner aisle (z = Ã‚Â±3)
+=======
 AG.boss.statusText="âš™ï¸ click me for settings";AG.boss.bubble.textContent=AG.boss.statusText;
 
 /* ---- walking ---- */
 // every room has one door onto the corridor (z = 0); inside a room walk along its inner aisle (z = Â±3)
-=======
-AG.boss.statusText="⚙️ click me for settings";AG.boss.bubble.textContent=AG.boss.statusText;
-
-/* ---- walking ---- */
-// every room has one door onto the corridor (z = 0); inside a room walk along its inner aisle (z = ±3)
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 const V=(x,z)=>new THREE.Vector3(x,.15,z);
 const roomOf=p=>Math.abs(p.z)<2?null:RM.find(r=>p.x>=r.x0&&p.x<r.x1&&(p.z<0)===!!r.b)||null;
@@ -432,15 +432,15 @@ cv.addEventListener("wheel",e=>{e.preventDefault();zoom(1+clamp(e.deltaY,-60,60)
 /* ================= STATE ================= */
 function bubbleFor(a,rev){const n=rev.filter(t=>t.agent===a.id).length;
 <<<<<<< HEAD
+ if(a.id==="sara")return a.status==="working"?"Ã°Å¸â€œÂ sorting your requestÃ¢â‚¬Â¦":"Ã°Å¸â€ºÅ½Ã¯Â¸Â tell me what you need!";
+ if(a.id==="max")return a.status==="working"?(a.task?"Ã°Å¸â€Â "+a.task:"Ã°Å¸â€œÅ  checking every projectÃ¢â‚¬Â¦"):"Ã°Å¸â€œÅ  ask me what's happening";
+ if(a.id==="ollie")return a.status==="working"?"Ã°Å¸Â§Â¹ "+(a.task||"on it!"):a.status==="waiting"?"Ã¢ÂÂ³ waitingÃ¢â‚¬Â¦":"";
+ return a.status==="working"?"Ã¢Å“ÂÃ¯Â¸Â "+a.task:a.status==="waiting"?"Ã¢ÂÂ³ waiting for the AI brainÃ¢â‚¬Â¦":a.status==="coffee"?"Ã¢Ëœâ€¢ coffee break!":n?`Ã°Å¸â€œÂ¬ ${n} need review`:""}
+=======
  if(a.id==="sara")return a.status==="working"?"ðŸ“ sorting your requestâ€¦":"ðŸ›Žï¸ tell me what you need!";
  if(a.id==="max")return a.status==="working"?(a.task?"ðŸ” "+a.task:"ðŸ“Š checking every projectâ€¦"):"ðŸ“Š ask me what's happening";
  if(a.id==="ollie")return a.status==="working"?"ðŸ§¹ "+(a.task||"on it!"):a.status==="waiting"?"â³ waitingâ€¦":"";
  return a.status==="working"?"âœï¸ "+a.task:a.status==="waiting"?"â³ waiting for the AI brainâ€¦":a.status==="coffee"?"â˜• coffee break!":n?`ðŸ“¬ ${n} need review`:""}
-=======
- if(a.id==="sara")return a.status==="working"?"📝 sorting your request…":"🛎️ tell me what you need!";
- if(a.id==="max")return a.status==="working"?(a.task?"🔍 "+a.task:"📊 checking every project…"):"📊 ask me what's happening";
- if(a.id==="ollie")return a.status==="working"?"🧹 "+(a.task||"on it!"):a.status==="waiting"?"⏳ waiting…":"";
- return a.status==="working"?"✍️ "+a.task:a.status==="waiting"?"⏳ waiting for the AI brain…":a.status==="coffee"?"☕ coffee break!":n?`📬 ${n} need review`:""}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 function paint(A){const s=A.say||A.statusText||"";if(A.bubble.textContent!==s)A.bubble.textContent=s;A.bubble.classList.toggle("say",!!A.say)}
 function sayIt(A,text,ms){A.say=text;A.sayUntil=performance.now()+(ms||clamp(1500+text.length*45,2200,4500));paint(A)}
@@ -450,13 +450,13 @@ const goHome=A=>{if(!A.scripted){const[d,k]=spotOf(A.k,A.status);goTo(A,d,k)}};
 let lastEv=null;
 async function tick(){try{S=await (await fetch("https://tiny-office-2.onrender.com/api/state?since="+(lastEv||0))).json()}catch{return}
 <<<<<<< HEAD
+ const rev=S.tasks.filter(t=>t.status==="review");$("rv").textContent=`Ã°Å¸â€œÂ¬ ${rev.length} to review`;
+ for(const a of S.agents){const A=AG[a.id];if(!A)continue;A.status=a.status;goHome(A);A.statusText=bubbleFor(a,rev);paint(A)}
+ AG.boss.statusText=rev.length?`Ã°Å¸â€œÂ¬ ${rev.length} replies need approval`:"Ã¢Å¡â„¢Ã¯Â¸Â click me for settings";paint(AG.boss);
+=======
  const rev=S.tasks.filter(t=>t.status==="review");$("rv").textContent=`ðŸ“¬ ${rev.length} to review`;
  for(const a of S.agents){const A=AG[a.id];if(!A)continue;A.status=a.status;goHome(A);A.statusText=bubbleFor(a,rev);paint(A)}
  AG.boss.statusText=rev.length?`ðŸ“¬ ${rev.length} replies need approval`:"âš™ï¸ click me for settings";paint(AG.boss);
-=======
- const rev=S.tasks.filter(t=>t.status==="review");$("rv").textContent=`📬 ${rev.length} to review`;
- for(const a of S.agents){const A=AG[a.id];if(!A)continue;A.status=a.status;goHome(A);A.statusText=bubbleFor(a,rev);paint(A)}
- AG.boss.statusText=rev.length?`📬 ${rev.length} replies need approval`:"⚙️ click me for settings";paint(AG.boss);
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
  if(lastEv!==null)S.events.filter(e=>e.id>lastEv).forEach(play);lastEv=S.event_id;
  const c={queued:0,working:0,review:0,done:0};S.tasks.forEach(t=>{const k=t.status==="waiting"?"working":t.status;if(k in c)c[k]++});
@@ -477,19 +477,19 @@ async function visit(e){if(Date.now()/1000-e.ts>150)return;const A=AG[e.from],B=
  for(const[who,text]of e.lines){const X=who===e.from?A:B;sayIt(X,text);await sleep(X.sayUntil-performance.now()+250)}
  A.faceTo=null;if(B.faceTo===A)B.faceTo=null;A.scripted=false;A.goal=null;goHome(A)}
 <<<<<<< HEAD
+const SMALL=[["This coffee is amazing Ã¢Ëœâ€¢","Best part of the day Ã°Å¸Ëœâ€ž"],["Busy day, huh? Ã°Å¸Ëœâ€¦","The busiest! But fun Ã°Å¸Å¡â‚¬"],["Did you see the new project? Ã°Å¸â€˜â‚¬","Yes! Looks exciting Ã¢Å“Â¨"],
+ ["I need more coffee Ã°Å¸ËœÂ´","Same here! Ã¢Ëœâ€¢Ã¢Ëœâ€¢"],["Lunch later? Ã°Å¸Ââ€¢","Absolutely! Ã°Å¸Ëœâ€¹"],["Max seems happy today Ã°Å¸ËœÅ ","Must be all the Ã¢Å“â€¦ approvals!"]];
+setInterval(async()=>{const here=WORK.map(k=>AG[k]).filter(A=>A.status==="coffee"&&!A.path.length&&!A.scripted&&!A.faceTo&&roomOf(A.pos)?.id==="lounge");
+ if(here.length<2||document.hidden)return;const A=here.splice(Math.random()*here.length|0,1)[0],B=here[Math.random()*here.length|0];
+ const done=S.tasks.find(t=>t.agent===B.k&&t.status==="done"&&Date.now()/1000-(t.finished||0)<600);
+ const [l1,l2]=done&&Math.random()<.5?[`Nice job on Ã¢â‚¬Å“${done.title.slice(0,30)}Ã¢â‚¬Â, ${P[B.k].name}! Ã°Å¸â€˜Â`,"Thanks! Teamwork Ã°Å¸â„¢Å’"]:SMALL[Math.random()*SMALL.length|0];
+=======
 const SMALL=[["This coffee is amazing â˜•","Best part of the day ðŸ˜„"],["Busy day, huh? ðŸ˜…","The busiest! But fun ðŸš€"],["Did you see the new project? ðŸ‘€","Yes! Looks exciting âœ¨"],
  ["I need more coffee ðŸ˜´","Same here! â˜•â˜•"],["Lunch later? ðŸ•","Absolutely! ðŸ˜‹"],["Max seems happy today ðŸ˜Š","Must be all the âœ… approvals!"]];
 setInterval(async()=>{const here=WORK.map(k=>AG[k]).filter(A=>A.status==="coffee"&&!A.path.length&&!A.scripted&&!A.faceTo&&roomOf(A.pos)?.id==="lounge");
  if(here.length<2||document.hidden)return;const A=here.splice(Math.random()*here.length|0,1)[0],B=here[Math.random()*here.length|0];
  const done=S.tasks.find(t=>t.agent===B.k&&t.status==="done"&&Date.now()/1000-(t.finished||0)<600);
  const [l1,l2]=done&&Math.random()<.5?[`Nice job on â€œ${done.title.slice(0,30)}â€, ${P[B.k].name}! ðŸ‘`,"Thanks! Teamwork ðŸ™Œ"]:SMALL[Math.random()*SMALL.length|0];
-=======
-const SMALL=[["This coffee is amazing ☕","Best part of the day 😄"],["Busy day, huh? 😅","The busiest! But fun 🚀"],["Did you see the new project? 👀","Yes! Looks exciting ✨"],
- ["I need more coffee 😴","Same here! ☕☕"],["Lunch later? 🍕","Absolutely! 😋"],["Max seems happy today 😊","Must be all the ✅ approvals!"]];
-setInterval(async()=>{const here=WORK.map(k=>AG[k]).filter(A=>A.status==="coffee"&&!A.path.length&&!A.scripted&&!A.faceTo&&roomOf(A.pos)?.id==="lounge");
- if(here.length<2||document.hidden)return;const A=here.splice(Math.random()*here.length|0,1)[0],B=here[Math.random()*here.length|0];
- const done=S.tasks.find(t=>t.agent===B.k&&t.status==="done"&&Date.now()/1000-(t.finished||0)<600);
- const [l1,l2]=done&&Math.random()<.5?[`Nice job on “${done.title.slice(0,30)}”, ${P[B.k].name}! 👏`,"Thanks! Teamwork 🙌"]:SMALL[Math.random()*SMALL.length|0];
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
  A.faceTo=B;B.faceTo=A;sayIt(A,l1,2600);await sleep(2700);sayIt(B,l2,2600);await sleep(2700);A.faceTo=B.faceTo=null},7000);
 async function health(){try{H=await (await fetch("https://tiny-office-2.onrender.com/api/health")).json()}catch{return}
@@ -519,6 +519,48 @@ const closeD=()=>{document.body.classList.remove("open");cur=null};
 async function open_(id){if(id==="board")return openBoard();if(id==="calendar")return openCal();if(id==="archive")return openArchive();if(id==="boss")return openManager();
  await loadProjects();if(id==="sara")return openChat("sara");if(id==="max")return openChat("max");if(id==="ollie")return openOllie();openAgent(id)}
 <<<<<<< HEAD
+function show(id,html){cur=id;lastKey="";$("drawer").innerHTML=`<div class="dhead"><div class="emo">${P[id].emo}</div><div><h2>${P[id].name}</h2><div class="muted">${P[id].role}</div><div id="dstat"></div></div><button class="x" onclick="closeD()">Ã¢Å“â€¢</button></div>`+html;document.body.classList.add("open");refreshTasks()}
+const projSel=(id,lbl="Project")=>`<label>${lbl}</label><select id="${id}" onchange="$('${id}n').style.display=this.value==='__new'?'':'none'"><option value="">Ã¢â‚¬â€ no project Ã¢â‚¬â€</option>${PROJ.map(p=>`<option value="${esc(p.slug)}">Ã°Å¸â€œÂ ${esc(p.name)}</option>`).join("")}<option value="__new">Ã¢Å¾â€¢ New projectÃ¢â‚¬Â¦</option></select><input id="${id}n" placeholder="New project name" style="display:none;margin-top:6px">`;
+function openAgent(id){show(id,`<div class="card"><h3>Ã°Å¸â€œÂ Assign a task to ${P[id].name}</h3><textarea id="tx" placeholder="${esc(P[id].ph||"")}"></textarea>
+ ${id==="iggy"?`<input id="img" placeholder="Image URL (optional: publishes an IG post after approval)" style="margin-top:6px">`:""}${projSel("tp")}
+ <div class="row"><button onclick="assign('${id}')">Assign Ã¢Å“Â¨</button></div><div class="muted" style="margin-top:6px">Tip: you can also just tell Ã°Å¸â€ºÅ½Ã¯Â¸Â Sara and she'll pick the right person.</div></div><div class="card"><h3>Ã°Å¸â€œâ€¹ ${P[id].name}'s tasks</h3><div id="dtasks"></div></div>`)}
+function openChat(w){const sara=w==="sara";
+ show(w,`<div class="card"><h3>${sara?"Ã°Å¸â€™Â¬ Tell Sara what you need":"Ã°Å¸â€™Â¬ Ask Max about the projects"}</h3><div id="chat" class="chat"></div>
+ <textarea id="cx" placeholder="${sara?"e.g. Build a mobile app for booking our holiday packages, and plan its launch":"e.g. Which projects are blocked? What did Momo finish today?"}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();talk('${w}')}"></textarea>
+ <div class="row"><button onclick="talk('${w}')">Send Ã¢Å“â€°Ã¯Â¸Â</button>${sara?"":`<button class="ghost" onclick="talk('max',\`What's happening right now? Give me a summary.\`)">Ã°Å¸â€œÅ  What's happening now?</button>`}<span class="msg" id="cmsg"></span></div></div>
+ ${sara?`<div class="card"><h3>Ã°Å¸â€œâ€¹ Tasks Sara assigned</h3><div id="dtasks"></div></div>`:`<div class="card"><h3>Ã°Å¸â€œÂ Projects at a glance</h3>${PROJ.map(p=>`<div class="t"><div class="top"><span class="ttl">Ã°Å¸â€œÂ ${esc(p.name)}</span><span class="muted">${p.tasks} tasks</span></div>${Object.entries(p.counts).map(([k,v])=>`<span class="chip">${k}: ${v}</span>`).join("")}<div class="row"><button class="ghost" data-s="${esc(p.slug)}" onclick="openCal(this.dataset.s)">Ã°Å¸â€œâ€¦ Calendar</button><button class="ghost" data-s="${esc(p.slug)}" onclick="openBoard(this.dataset.s,'timeline')">Ã°Å¸â€œÅ  Timeline</button><button class="ghost" data-s="${esc(p.slug)}" onclick="openArchive(this.dataset.s)">Ã°Å¸â€”â€žÃ¯Â¸Â Folder</button></div></div>`).join("")||'<div class="muted">No projects yet.</div>'}</div>`}`);
+ loadChat(w)}
+async function loadChat(w){try{renderChat(w,await (await fetch("https://tiny-office-2.onrender.com/api/chat/"+w)).json())}catch{}}
+function renderChat(w,c){const el=$("chat");if(!el||cur!==w)return;
+ el.innerHTML=c.map(m=>`<div class="cm ${m.role==="user"?"me":""}">${m.role==="user"?esc(m.content):w==="max"?`<div class="md">${md(m.content)}</div>`:esc(m.content)}${(m.assigned||[]).length?"<br>":""}${(m.assigned||[]).map(x=>`<span class="chip">${P[x.agent]?.emo||""} ${esc(P[x.agent]?.name||x.agent)} Ã‚Â· ${esc(x.title)}</span>`).join("")}${m.project?`<span class="chip">Ã°Å¸â€œÂ ${esc(m.project)}</span>`:""}</div>`).join("")
+  ||`<div class="muted">${w==="sara"?"Hi! Ã°Å¸ËœÅ  Tell me what you need. I'll hand it to the right teammate and open a project folder if needed.":"Hi! I keep an eye on every project. Ask me anything or tap Ã¢â‚¬Å“What's happening now?Ã¢â‚¬Â"}</div>`;
+ el.scrollTop=el.scrollHeight}
+async function talk(w,preset){const tx=$("cx"),text=(preset??tx.value).trim();if(!text)return;tx.value="";
+ $("chat").insertAdjacentHTML("beforeend",`<div class="cm me">${esc(text)}</div>`);$("chat").scrollTop=1e9;$("cmsg").textContent=w==="sara"?"Sara is on itÃ¢â‚¬Â¦":"Max is checkingÃ¢â‚¬Â¦";
+ try{const r=await post("/api/"+(w==="sara"?"secretary":"pm"),{text});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.statusText)}
+ catch(e){if($("cmsg"))$("cmsg").textContent="Ã¢Å¡Â Ã¯Â¸Â "+String(e.message).slice(0,160);return}
+ if($("cmsg"))$("cmsg").textContent="";await loadProjects();loadChat(w);tick()}
+function openOllie(){show("ollie",`<div class="card"><h3>Ã°Å¸Â§Â¹ Quick chores</h3><label>Which project?</label><select id="op"><option value="">All projects</option>${PROJ.map(p=>`<option value="${esc(p.slug)}">Ã°Å¸â€œÂ ${esc(p.name)}</option>`).join("")}</select>
+ <div class="row"><button onclick="chore('clean')">Ã°Å¸Â§Â¹ Clean junk files</button><button onclick="chore('readme')">Ã°Å¸â€œÂ Refresh READMEs</button><button onclick="chore('tidy')">Ã°Å¸â€”â€šÃ¯Â¸Â Tidy the board</button></div><div class="msg out" id="omsg"></div>
+ <div class="muted" style="margin-top:6px">Clean removes only junk (.DS_Store, __pycache__, *.pyc, tool caches). Tidy moves finished tasks off the board; they stay in the timeline and README.</div></div>
+ <div class="card"><h3>Ã°Å¸â€œÂ Something else</h3><textarea id="tx" placeholder="e.g. Write a folder structure + checklist to organise the booking app project"></textarea>${projSel("tp")}<div class="row"><button onclick="assign('ollie')">Give to Ollie Ã¢Å“Â¨</button></div></div>
+ <div class="card"><h3>Ã°Å¸â€œâ€¹ Ollie's log</h3><div id="dtasks"></div></div>`)}
+async function chore(a,slug){const m=$("omsg");if(m)m.textContent="Ollie is on itÃ¢â‚¬Â¦";const r=await (await post("/api/officeboy",{action:a,project:slug??$("op")?.value})).json();if(m)m.textContent=r.output||r.detail||"";tick();return r}
+function taskHTML(t){const rv=t.status==="review";
+ return `<div class="t"><div class="top"><span class="ttl">${P[t.agent]?.i||""} ${esc(t.title)}</span><span class="st ${t.status}">${t.status}</span></div>
+ ${t.project?`<span class="chip" style="cursor:pointer" data-s="${esc(t.project)}" onclick="openArchive(this.dataset.s)">Ã°Å¸â€œÂ ${esc(pname(t.project))}</span>`:""}${(t.files||[]).slice(0,6).map(f=>`<span class="chip">Ã°Å¸â€œâ€ž ${esc(f)}</span>`).join("")}${(t.files||[]).length>6?`<span class="chip">+${t.files.length-6} files</span>`:""}
+ ${rv?`<textarea id="e${t.id}" oninput="edits[${t.id}]=this.value">${esc(edits[t.id]??t.output)}</textarea><div class="row"><button onclick="act(${t.id},'approve')">Approve & send</button><button class="ghost" onclick="act(${t.id},'reject')">Reject</button></div>`
+ :t.output?`<div class="out">${esc(t.output)}</div>`:t.status==="queued"?`<div class="muted">waiting in ${P[t.agent].name}'s inboxÃ¢â‚¬Â¦</div>`:""}</div>`}
+function refreshTasks(){if(!cur)return;
+ const a=S.agents.find(a=>a.id===cur),ds=$("dstat");
+ if(ds&&a)ds.innerHTML=`<span class="st ${a.status}">${a.status}</span> <span class="muted">Ã‚Â· ${a.done} done${a.task?" Ã‚Â· now: "+esc(a.task):""}</span>`;
+ else if(ds&&cur==="boss")ds.innerHTML=`<span class="muted">${S.agents.filter(a=>a.status==="working").length} working Ã‚Â· ${S.agents.filter(a=>a.status==="coffee").length} on coffee</span>`;
+ const tm=$("team");if(tm)tm.innerHTML=S.agents.map(a=>`<span>${P[a.id]?.i||""} <b>${a.name}</b> <span class="muted">${a.role}</span></span><span class="st ${a.status}">${a.status}</span><span class="muted">${a.done} done Ã‚Â· ${S.tasks.filter(t=>t.agent===a.id&&t.status==="queued").length} queued</span>`).join("");
+ const box=$("dtasks");if(!box||document.activeElement?.id?.startsWith("e"))return;
+ const list=cur==="boss"?S.tasks.filter(t=>t.status==="review"):cur==="sara"?S.tasks.filter(t=>t.meta?.via==="sara"):S.tasks.filter(t=>t.agent===cur);
+ const key=JSON.stringify(list.map(t=>[t.id,t.status,t.output.length]));if(key===lastKey)return;lastKey=key;
+ box.innerHTML=list.map(taskHTML).join("")||`<div class="muted">${cur==="boss"?"Nothing to approve Ã°Å¸Å½â€°":"No tasks yet"}</div>`}
+=======
 function show(id,html){cur=id;lastKey="";$("drawer").innerHTML=`<div class="dhead"><div class="emo">${P[id].emo}</div><div><h2>${P[id].name}</h2><div class="muted">${P[id].role}</div><div id="dstat"></div></div><button class="x" onclick="closeD()">âœ•</button></div>`+html;document.body.classList.add("open");refreshTasks()}
 const projSel=(id,lbl="Project")=>`<label>${lbl}</label><select id="${id}" onchange="$('${id}n').style.display=this.value==='__new'?'':'none'"><option value="">â€” no project â€”</option>${PROJ.map(p=>`<option value="${esc(p.slug)}">ðŸ“ ${esc(p.name)}</option>`).join("")}<option value="__new">âž• New projectâ€¦</option></select><input id="${id}n" placeholder="New project name" style="display:none;margin-top:6px">`;
 function openAgent(id){show(id,`<div class="card"><h3>ðŸ“ Assign a task to ${P[id].name}</h3><textarea id="tx" placeholder="${esc(P[id].ph||"")}"></textarea>
@@ -560,48 +602,6 @@ function refreshTasks(){if(!cur)return;
  const list=cur==="boss"?S.tasks.filter(t=>t.status==="review"):cur==="sara"?S.tasks.filter(t=>t.meta?.via==="sara"):S.tasks.filter(t=>t.agent===cur);
  const key=JSON.stringify(list.map(t=>[t.id,t.status,t.output.length]));if(key===lastKey)return;lastKey=key;
  box.innerHTML=list.map(taskHTML).join("")||`<div class="muted">${cur==="boss"?"Nothing to approve ðŸŽ‰":"No tasks yet"}</div>`}
-=======
-function show(id,html){cur=id;lastKey="";$("drawer").innerHTML=`<div class="dhead"><div class="emo">${P[id].emo}</div><div><h2>${P[id].name}</h2><div class="muted">${P[id].role}</div><div id="dstat"></div></div><button class="x" onclick="closeD()">✕</button></div>`+html;document.body.classList.add("open");refreshTasks()}
-const projSel=(id,lbl="Project")=>`<label>${lbl}</label><select id="${id}" onchange="$('${id}n').style.display=this.value==='__new'?'':'none'"><option value="">— no project —</option>${PROJ.map(p=>`<option value="${esc(p.slug)}">📁 ${esc(p.name)}</option>`).join("")}<option value="__new">➕ New project…</option></select><input id="${id}n" placeholder="New project name" style="display:none;margin-top:6px">`;
-function openAgent(id){show(id,`<div class="card"><h3>📝 Assign a task to ${P[id].name}</h3><textarea id="tx" placeholder="${esc(P[id].ph||"")}"></textarea>
- ${id==="iggy"?`<input id="img" placeholder="Image URL (optional: publishes an IG post after approval)" style="margin-top:6px">`:""}${projSel("tp")}
- <div class="row"><button onclick="assign('${id}')">Assign ✨</button></div><div class="muted" style="margin-top:6px">Tip: you can also just tell 🛎️ Sara and she'll pick the right person.</div></div><div class="card"><h3>📋 ${P[id].name}'s tasks</h3><div id="dtasks"></div></div>`)}
-function openChat(w){const sara=w==="sara";
- show(w,`<div class="card"><h3>${sara?"💬 Tell Sara what you need":"💬 Ask Max about the projects"}</h3><div id="chat" class="chat"></div>
- <textarea id="cx" placeholder="${sara?"e.g. Build a mobile app for booking our holiday packages, and plan its launch":"e.g. Which projects are blocked? What did Momo finish today?"}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();talk('${w}')}"></textarea>
- <div class="row"><button onclick="talk('${w}')">Send ✉️</button>${sara?"":`<button class="ghost" onclick="talk('max',\`What's happening right now? Give me a summary.\`)">📊 What's happening now?</button>`}<span class="msg" id="cmsg"></span></div></div>
- ${sara?`<div class="card"><h3>📋 Tasks Sara assigned</h3><div id="dtasks"></div></div>`:`<div class="card"><h3>📁 Projects at a glance</h3>${PROJ.map(p=>`<div class="t"><div class="top"><span class="ttl">📁 ${esc(p.name)}</span><span class="muted">${p.tasks} tasks</span></div>${Object.entries(p.counts).map(([k,v])=>`<span class="chip">${k}: ${v}</span>`).join("")}<div class="row"><button class="ghost" data-s="${esc(p.slug)}" onclick="openCal(this.dataset.s)">📅 Calendar</button><button class="ghost" data-s="${esc(p.slug)}" onclick="openBoard(this.dataset.s,'timeline')">📊 Timeline</button><button class="ghost" data-s="${esc(p.slug)}" onclick="openArchive(this.dataset.s)">🗄️ Folder</button></div></div>`).join("")||'<div class="muted">No projects yet.</div>'}</div>`}`);
- loadChat(w)}
-async function loadChat(w){try{renderChat(w,await (await fetch("https://tiny-office-2.onrender.com/api/chat/"+w)).json())}catch{}}
-function renderChat(w,c){const el=$("chat");if(!el||cur!==w)return;
- el.innerHTML=c.map(m=>`<div class="cm ${m.role==="user"?"me":""}">${m.role==="user"?esc(m.content):w==="max"?`<div class="md">${md(m.content)}</div>`:esc(m.content)}${(m.assigned||[]).length?"<br>":""}${(m.assigned||[]).map(x=>`<span class="chip">${P[x.agent]?.emo||""} ${esc(P[x.agent]?.name||x.agent)} · ${esc(x.title)}</span>`).join("")}${m.project?`<span class="chip">📁 ${esc(m.project)}</span>`:""}</div>`).join("")
-  ||`<div class="muted">${w==="sara"?"Hi! 😊 Tell me what you need. I'll hand it to the right teammate and open a project folder if needed.":"Hi! I keep an eye on every project. Ask me anything or tap “What's happening now?”"}</div>`;
- el.scrollTop=el.scrollHeight}
-async function talk(w,preset){const tx=$("cx"),text=(preset??tx.value).trim();if(!text)return;tx.value="";
- $("chat").insertAdjacentHTML("beforeend",`<div class="cm me">${esc(text)}</div>`);$("chat").scrollTop=1e9;$("cmsg").textContent=w==="sara"?"Sara is on it…":"Max is checking…";
- try{const r=await post("/api/"+(w==="sara"?"secretary":"pm"),{text});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.statusText)}
- catch(e){if($("cmsg"))$("cmsg").textContent="⚠️ "+String(e.message).slice(0,160);return}
- if($("cmsg"))$("cmsg").textContent="";await loadProjects();loadChat(w);tick()}
-function openOllie(){show("ollie",`<div class="card"><h3>🧹 Quick chores</h3><label>Which project?</label><select id="op"><option value="">All projects</option>${PROJ.map(p=>`<option value="${esc(p.slug)}">📁 ${esc(p.name)}</option>`).join("")}</select>
- <div class="row"><button onclick="chore('clean')">🧹 Clean junk files</button><button onclick="chore('readme')">📝 Refresh READMEs</button><button onclick="chore('tidy')">🗂️ Tidy the board</button></div><div class="msg out" id="omsg"></div>
- <div class="muted" style="margin-top:6px">Clean removes only junk (.DS_Store, __pycache__, *.pyc, tool caches). Tidy moves finished tasks off the board; they stay in the timeline and README.</div></div>
- <div class="card"><h3>📝 Something else</h3><textarea id="tx" placeholder="e.g. Write a folder structure + checklist to organise the booking app project"></textarea>${projSel("tp")}<div class="row"><button onclick="assign('ollie')">Give to Ollie ✨</button></div></div>
- <div class="card"><h3>📋 Ollie's log</h3><div id="dtasks"></div></div>`)}
-async function chore(a,slug){const m=$("omsg");if(m)m.textContent="Ollie is on it…";const r=await (await post("/api/officeboy",{action:a,project:slug??$("op")?.value})).json();if(m)m.textContent=r.output||r.detail||"";tick();return r}
-function taskHTML(t){const rv=t.status==="review";
- return `<div class="t"><div class="top"><span class="ttl">${P[t.agent]?.i||""} ${esc(t.title)}</span><span class="st ${t.status}">${t.status}</span></div>
- ${t.project?`<span class="chip" style="cursor:pointer" data-s="${esc(t.project)}" onclick="openArchive(this.dataset.s)">📁 ${esc(pname(t.project))}</span>`:""}${(t.files||[]).slice(0,6).map(f=>`<span class="chip">📄 ${esc(f)}</span>`).join("")}${(t.files||[]).length>6?`<span class="chip">+${t.files.length-6} files</span>`:""}
- ${rv?`<textarea id="e${t.id}" oninput="edits[${t.id}]=this.value">${esc(edits[t.id]??t.output)}</textarea><div class="row"><button onclick="act(${t.id},'approve')">Approve & send</button><button class="ghost" onclick="act(${t.id},'reject')">Reject</button></div>`
- :t.output?`<div class="out">${esc(t.output)}</div>`:t.status==="queued"?`<div class="muted">waiting in ${P[t.agent].name}'s inbox…</div>`:""}</div>`}
-function refreshTasks(){if(!cur)return;
- const a=S.agents.find(a=>a.id===cur),ds=$("dstat");
- if(ds&&a)ds.innerHTML=`<span class="st ${a.status}">${a.status}</span> <span class="muted">· ${a.done} done${a.task?" · now: "+esc(a.task):""}</span>`;
- else if(ds&&cur==="boss")ds.innerHTML=`<span class="muted">${S.agents.filter(a=>a.status==="working").length} working · ${S.agents.filter(a=>a.status==="coffee").length} on coffee</span>`;
- const tm=$("team");if(tm)tm.innerHTML=S.agents.map(a=>`<span>${P[a.id]?.i||""} <b>${a.name}</b> <span class="muted">${a.role}</span></span><span class="st ${a.status}">${a.status}</span><span class="muted">${a.done} done · ${S.tasks.filter(t=>t.agent===a.id&&t.status==="queued").length} queued</span>`).join("");
- const box=$("dtasks");if(!box||document.activeElement?.id?.startsWith("e"))return;
- const list=cur==="boss"?S.tasks.filter(t=>t.status==="review"):cur==="sara"?S.tasks.filter(t=>t.meta?.via==="sara"):S.tasks.filter(t=>t.agent===cur);
- const key=JSON.stringify(list.map(t=>[t.id,t.status,t.output.length]));if(key===lastKey)return;lastKey=key;
- box.innerHTML=list.map(taskHTML).join("")||`<div class="muted">${cur==="boss"?"Nothing to approve 🎉":"No tasks yet"}</div>`}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 async function assign(id){const text=$("tx").value.trim();if(!text)return;const sel=$("tp")?.value||"";
  await post("/api/tasks",{agent:id,text,image_url:$("img")?.value.trim()||undefined,project:sel==="__new"?"":sel,new_project:sel==="__new"?$("tpn").value.trim()||text.slice(0,40):undefined});
@@ -614,19 +614,31 @@ function modal(k,title,ctl=""){MK=k;$("mt").textContent=title;$("mx").innerHTML=
 const closeM=()=>{$("modal").classList.remove("on");MK=null};
 addEventListener("keydown",e=>{if(e.key==="Escape"){if(MK)closeM();else closeD()}});
 <<<<<<< HEAD
+const when=ts=>ts?new Date(ts*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}):"Ã¢â‚¬â€";
+const ago=ts=>{const s=Date.now()/1000-ts;return s<60?"just now":s<3600?`${s/60|0}m ago`:s<86400?`${s/3600|0}h ago`:`${s/86400|0}d ago`};
+async function openBoard(p,view){if(p!==undefined)BP=p;if(view)BV=view;closeD();BKEY="";modal("board","Ã°Å¸â€œâ€¹ Project board");await renderBoard()}
+=======
 const when=ts=>ts?new Date(ts*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}):"â€”";
 const ago=ts=>{const s=Date.now()/1000-ts;return s<60?"just now":s<3600?`${s/60|0}m ago`:s<86400?`${s/3600|0}h ago`:`${s/86400|0}d ago`};
 async function openBoard(p,view){if(p!==undefined)BP=p;if(view)BV=view;closeD();BKEY="";modal("board","ðŸ“‹ Project board");await renderBoard()}
-=======
-const when=ts=>ts?new Date(ts*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
-const ago=ts=>{const s=Date.now()/1000-ts;return s<60?"just now":s<3600?`${s/60|0}m ago`:s<86400?`${s/3600|0}h ago`:`${s/86400|0}d ago`};
-async function openBoard(p,view){if(p!==undefined)BP=p;if(view)BV=view;closeD();BKEY="";modal("board","📋 Project board");await renderBoard()}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 async function renderBoard(){let d;try{d=await (await fetch("https://tiny-office-2.onrender.com/api/board")).json()}catch{return}if(MK!=="board")return;
  const key=JSON.stringify([d.tasks.map(t=>[t.id,t.status,t.hidden]),d.projects.length,BV,BP]);
  const changed=key!==BKEY;if(!changed&&(BV!=="timeline"||Date.now()-BTS<10000))return;BKEY=key;BTS=Date.now();
  const nameOf=s=>d.projects.find(p=>p.slug===s)?.name||s;
 <<<<<<< HEAD
+ if(changed)$("mx").innerHTML=`<select onchange="BP=this.value;renderBoard()"><option value="">All projects</option><option value="__none" ${BP==="__none"?"selected":""}>Ã°Å¸â€œÅ’ No project</option>${d.projects.map(p=>`<option value="${esc(p.slug)}" ${p.slug===BP?"selected":""}>Ã°Å¸â€œÂ ${esc(p.name)}</option>`).join("")}</select>
+  <div class="tabs"><button class="${BV==="kanban"?"on":""}" onclick="BV='kanban';renderBoard()">Ã°Å¸â€”â€šÃ¯Â¸Â Kanban</button><button class="${BV==="timeline"?"on":""}" onclick="BV='timeline';renderBoard()">Ã°Å¸â€œâ€¦ Timeline</button></div>`;
+ const all=d.tasks.filter(t=>!BP||(BP==="__none"?!t.project:t.project===BP));
+ if(BV==="kanban"){const cols=[["Ã°Å¸â€œÂ¥ To do",["queued"]],["Ã¢Å“ÂÃ¯Â¸Â In progress",["waiting","working"]],["Ã°Å¸â€œÂ¬ Needs approval",["review"]],["Ã¢Å“â€¦ Done",["done"]],["Ã¢Å¡Â Ã¯Â¸Â Problems",["error","rejected"]]];
+  $("mb").innerHTML=`<div class="kan">${cols.map(([l,st])=>{const ts=all.filter(t=>!t.hidden&&st.includes(t.status));return `<div class="col"><h4>${l} <span class="muted">${ts.length}</span></h4>${ts.map(t=>`<div class="kc" style="--c:${P[t.agent]?.t||"#999"}">
+   <b>${P[t.agent]?.emo||""} ${esc(P[t.agent]?.name||t.agent)}</b> <span class="muted">Ã‚Â· ${ago(t.ts)}</span><div style="margin-top:3px">${esc(t.title)}</div>
+   ${t.project?`<span class="chip">Ã°Å¸â€œÂ ${esc(nameOf(t.project))}</span>`:""}${t.revision?`<span class="chip">Ã°Å¸â€Â revision ${t.revision}</span>`:""}
+   ${t.review?`<span class="chip" title="${esc(t.review.feedback)}">${t.review.approved?"Ã¢Å“â€¦ Max approved"+(t.review.score?" "+t.review.score+"/10":""):"Ã°Å¸â€Â§ Max asked for fixes"}</span>`:""}${t.status==="review"?`<div class="row"><button data-a="${t.agent}" onclick="closeM();open_(this.dataset.a)">Review</button></div>`:""}
+   ${t.output?`<details><summary class="muted">result</summary><div class="out">${esc(t.output)}</div></details>`:""}</div>`).join("")||'<div class="muted" style="padding:4px">Ã¢â‚¬â€</div>'}</div>`}).join("")}</div>`;return}
+ // timeline
+ if(!all.length){$("mb").innerHTML='<div class="muted">No tasks yet. Tell Ã°Å¸â€ºÅ½Ã¯Â¸Â Sara what to build!</div>';return}
+=======
  if(changed)$("mx").innerHTML=`<select onchange="BP=this.value;renderBoard()"><option value="">All projects</option><option value="__none" ${BP==="__none"?"selected":""}>ðŸ“Œ No project</option>${d.projects.map(p=>`<option value="${esc(p.slug)}" ${p.slug===BP?"selected":""}>ðŸ“ ${esc(p.name)}</option>`).join("")}</select>
   <div class="tabs"><button class="${BV==="kanban"?"on":""}" onclick="BV='kanban';renderBoard()">ðŸ—‚ï¸ Kanban</button><button class="${BV==="timeline"?"on":""}" onclick="BV='timeline';renderBoard()">ðŸ“… Timeline</button></div>`;
  const all=d.tasks.filter(t=>!BP||(BP==="__none"?!t.project:t.project===BP));
@@ -638,24 +650,35 @@ async function renderBoard(){let d;try{d=await (await fetch("https://tiny-office
    ${t.output?`<details><summary class="muted">result</summary><div class="out">${esc(t.output)}</div></details>`:""}</div>`).join("")||'<div class="muted" style="padding:4px">â€”</div>'}</div>`}).join("")}</div>`;return}
  // timeline
  if(!all.length){$("mb").innerHTML='<div class="muted">No tasks yet. Tell ðŸ›Žï¸ Sara what to build!</div>';return}
-=======
- if(changed)$("mx").innerHTML=`<select onchange="BP=this.value;renderBoard()"><option value="">All projects</option><option value="__none" ${BP==="__none"?"selected":""}>📌 No project</option>${d.projects.map(p=>`<option value="${esc(p.slug)}" ${p.slug===BP?"selected":""}>📁 ${esc(p.name)}</option>`).join("")}</select>
-  <div class="tabs"><button class="${BV==="kanban"?"on":""}" onclick="BV='kanban';renderBoard()">🗂️ Kanban</button><button class="${BV==="timeline"?"on":""}" onclick="BV='timeline';renderBoard()">📅 Timeline</button></div>`;
- const all=d.tasks.filter(t=>!BP||(BP==="__none"?!t.project:t.project===BP));
- if(BV==="kanban"){const cols=[["📥 To do",["queued"]],["✍️ In progress",["waiting","working"]],["📬 Needs approval",["review"]],["✅ Done",["done"]],["⚠️ Problems",["error","rejected"]]];
-  $("mb").innerHTML=`<div class="kan">${cols.map(([l,st])=>{const ts=all.filter(t=>!t.hidden&&st.includes(t.status));return `<div class="col"><h4>${l} <span class="muted">${ts.length}</span></h4>${ts.map(t=>`<div class="kc" style="--c:${P[t.agent]?.t||"#999"}">
-   <b>${P[t.agent]?.emo||""} ${esc(P[t.agent]?.name||t.agent)}</b> <span class="muted">· ${ago(t.ts)}</span><div style="margin-top:3px">${esc(t.title)}</div>
-   ${t.project?`<span class="chip">📁 ${esc(nameOf(t.project))}</span>`:""}${t.revision?`<span class="chip">🔁 revision ${t.revision}</span>`:""}
-   ${t.review?`<span class="chip" title="${esc(t.review.feedback)}">${t.review.approved?"✅ Max approved"+(t.review.score?" "+t.review.score+"/10":""):"🔧 Max asked for fixes"}</span>`:""}${t.status==="review"?`<div class="row"><button data-a="${t.agent}" onclick="closeM();open_(this.dataset.a)">Review</button></div>`:""}
-   ${t.output?`<details><summary class="muted">result</summary><div class="out">${esc(t.output)}</div></details>`:""}</div>`).join("")||'<div class="muted" style="padding:4px">—</div>'}</div>`}).join("")}</div>`;return}
- // timeline
- if(!all.length){$("mb").innerHTML='<div class="muted">No tasks yet. Tell 🛎️ Sara what to build!</div>';return}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
  const now=Date.now()/1000,t0=Math.min(...all.map(t=>t.ts)),t1=Math.max(now,...all.map(t=>t.finished||0)),span=Math.max(t1-t0,60);
  const groups={};all.slice().sort((a,b)=>a.id-b.id).forEach(t=>(groups[t.project||""]??=[]).push(t));
  const axis=`<div class="tlr"><div></div><div class="axis">${[0,1,2,3,4].map(i=>`<span>${when(t0+span*i/4)}</span>`).join("")}</div></div>`;
  $("mb").innerHTML=Object.entries(groups).map(([slug,ts])=>{const st=Math.min(...ts.map(t=>t.ts)),last=Math.max(...ts.map(t=>t.finished||t.started||t.ts)),done=ts.filter(t=>["done","rejected"].includes(t.status)).length;
 <<<<<<< HEAD
+  return `<div class="tl"><h4>${slug?"Ã°Å¸â€œÂ "+esc(nameOf(slug)):"Ã°Å¸â€œÅ’ No project"} <span class="muted">Ã‚Â· ${done}/${ts.length} finished Ã‚Â· started ${when(st)} Ã‚Â· last update ${ago(last)}</span></h4>${axis}
+  ${ts.map(t=>{const end=t.finished||now,l=(t.ts-t0)/span*100,w=Math.max((end-t.ts)/span*100,.8);
+   return `<div class="tlr"><div class="tll" title="${esc(t.title)}">${P[t.agent]?.emo||""} ${esc(t.title)}</div><div class="lane"><div class="bar ${t.finished?"":"open"}" style="--c:${P[t.agent]?.t||"#999"};left:${Math.min(l,99)}%;width:${Math.min(w,100-l)}%" title="${esc(P[t.agent]?.name)} Ã‚Â· ${t.status} Ã‚Â· ${when(t.ts)} Ã¢â€ â€™ ${t.finished?when(t.finished):"now"}">${esc(P[t.agent]?.name||"")} Ã‚Â· ${t.status}</div></div></div>`}).join("")}</div>`}).join("")}
+async function openArchive(slug){closeD();modal("archive","Ã°Å¸â€”â€žÃ¯Â¸Â Archive Ã‚Â· project folders");await loadProjects();ASEL=slug||(PROJ.some(p=>p.slug===ASEL)?ASEL:PROJ[0]?.slug);renderArchive()}
+function renderArchive(){$("mb").innerHTML=`<div class="arch"><div>
+  <div class="card"><h3>Ã¢Å¾â€¢ New project folder</h3><input id="npn" placeholder="Project name"><input id="npu" placeholder="URL (optional)" style="margin-top:6px"><textarea id="npd" placeholder="Short description (optional)" style="margin-top:6px;min-height:44px"></textarea><div class="row"><button onclick="newProject()">Create</button><span class="msg" id="npm"></span></div></div>
+  ${PROJ.map(p=>`<div class="card pf ${p.slug===ASEL?"on":""}" data-s="${esc(p.slug)}" onclick="ASEL=this.dataset.s;renderArchive()"><div style="font-size:30px">Ã°Å¸â€œÂ</div><div style="min-width:0"><b>${esc(p.name)}</b>
+   <div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(p.path)}">${esc(p.path)}</div><div class="muted">${p.tasks} tasks${p.url?" Ã‚Â· Ã°Å¸â€â€” "+esc(p.url):""}</div></div></div>`).join("")||'<div class="muted">No projects yet. Ask Ã°Å¸â€ºÅ½Ã¯Â¸Â Sara to build something!</div>'}
+ </div><div id="adet"></div></div>`;if(ASEL)loadProject(ASEL)}
+const safeUrl=u=>/^https?:\/\//i.test(u)?u:"https://"+u,kb=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB";
+const ficon=p=>/\.(md|txt)$/.test(p)?"Ã°Å¸â€œÂ":/\.(svg|png|jpe?g|gif|webp)$/.test(p)?"Ã°Å¸â€“Â¼Ã¯Â¸Â":/\.(mp4|mov|webm)$/.test(p)?"Ã°Å¸Å½Â¬":/\.(json|ya?ml|toml)$/.test(p)?"Ã¢Å¡â„¢Ã¯Â¸Â":"Ã°Å¸â€œâ€ž";
+async function loadProject(slug){const r=await fetch("https://tiny-office-2.onrender.com/api/projects/"+encodeURIComponent(slug));if(!r.ok||MK!=="archive")return;const d=await r.json();
+ $("adet").innerHTML=`<div class="card"><h3>Ã°Å¸â€œÂ ${esc(d.name)}</h3><div class="muted">${esc(d.description||"")}</div>
+ <label>Folder path</label><div class="row" style="margin-top:0"><code style="flex:1;padding:6px 8px">${esc(d.path)}</code><button class="ghost" data-p="${esc(d.path)}" onclick="navigator.clipboard.writeText(this.dataset.p);this.textContent='Ã¢Å“â€œ Copied'">Ã°Å¸â€œâ€¹ Copy</button><button class="ghost" onclick="post('/api/projects/'+encodeURIComponent(ASEL)+'/reveal')">Ã°Å¸â€œâ€š Open folder</button></div>
+ <label>URL</label><div class="row" style="margin-top:0"><input id="purl" value="${esc(d.url)}" placeholder="https://Ã¢â‚¬Â¦" style="flex:1;width:auto"><button class="ghost" onclick="saveUrl(this)">Ã°Å¸â€™Â¾ Save</button>${d.url?`<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener"><button class="ghost">Ã°Å¸â€â€” Open</button></a>`:""}</div>
+ <div class="row"><span class="chip">${d.tasks} tasks</span>${Object.entries(d.counts).map(([k,v])=>`<span class="chip">${k}: ${v}</span>`).join("")}</div>
+ <div class="row"><button class="ghost" onclick="openCal(ASEL)">Ã°Å¸â€œâ€¦ Calendar</button><button class="ghost" onclick="openBoard(ASEL,'timeline')">Ã°Å¸â€œÅ  Timeline</button><button class="ghost" onclick="chore('clean',ASEL).then(()=>loadProject(ASEL))">Ã°Å¸Â§Â¹ Ollie: clean</button><button class="ghost" onclick="chore('readme',ASEL).then(()=>loadProject(ASEL))">Ã°Å¸â€œÂ Refresh README</button></div></div>
+ <div class="card"><h3>Ã°Å¸â€œâ€“ README.md</h3><div class="md">${md(d.readme||"_No README yet_")}</div></div>
+ <div class="card"><h3>Ã°Å¸â€”â€šÃ¯Â¸Â Files (${d.files.length})</h3><div class="files">${d.files.map(f=>`<div data-f="${esc(f.path)}" onclick="viewFile(this.dataset.f)">${ficon(f.path)} ${esc(f.path)} <span class="muted">${kb(f.size)}</span></div>`).join("")}</div><div id="fview"></div></div>`}
+async function viewFile(path){const r=await fetch(`/api/projects/${encodeURIComponent(ASEL)}/file?path=${encodeURIComponent(path)}`);const d=await r.json(),v=$("fview");
+ v.innerHTML=`<h4 style="margin:12px 0 6px">${ficon(path)} ${esc(path)}</h4>`+(d.binary?'<div class="muted">Binary file. Use Ã°Å¸â€œâ€š Open folder to view it.</div>':/\.md$/.test(path)?`<div class="md">${md(d.content)}</div>`:`<pre class="code">${esc(d.content)}</pre>`)+(d.truncated?'<div class="muted">Ã¢â‚¬Â¦truncated</div>':"");v.scrollIntoView({behavior:"smooth",block:"nearest"})}
+async function saveUrl(b){await post("/api/projects/"+encodeURIComponent(ASEL),{url:$("purl").value.trim()},"PATCH");b.textContent="Ã¢Å“â€œ Saved";await loadProjects();loadProject(ASEL)}
+=======
   return `<div class="tl"><h4>${slug?"ðŸ“ "+esc(nameOf(slug)):"ðŸ“Œ No project"} <span class="muted">Â· ${done}/${ts.length} finished Â· started ${when(st)} Â· last update ${ago(last)}</span></h4>${axis}
   ${ts.map(t=>{const end=t.finished||now,l=(t.ts-t0)/span*100,w=Math.max((end-t.ts)/span*100,.8);
    return `<div class="tlr"><div class="tll" title="${esc(t.title)}">${P[t.agent]?.emo||""} ${esc(t.title)}</div><div class="lane"><div class="bar ${t.finished?"":"open"}" style="--c:${P[t.agent]?.t||"#999"};left:${Math.min(l,99)}%;width:${Math.min(w,100-l)}%" title="${esc(P[t.agent]?.name)} Â· ${t.status} Â· ${when(t.ts)} â†’ ${t.finished?when(t.finished):"now"}">${esc(P[t.agent]?.name||"")} Â· ${t.status}</div></div></div>`}).join("")}</div>`}).join("")}
@@ -678,29 +701,6 @@ async function loadProject(slug){const r=await fetch("https://tiny-office-2.onre
 async function viewFile(path){const r=await fetch(`/api/projects/${encodeURIComponent(ASEL)}/file?path=${encodeURIComponent(path)}`);const d=await r.json(),v=$("fview");
  v.innerHTML=`<h4 style="margin:12px 0 6px">${ficon(path)} ${esc(path)}</h4>`+(d.binary?'<div class="muted">Binary file. Use ðŸ“‚ Open folder to view it.</div>':/\.md$/.test(path)?`<div class="md">${md(d.content)}</div>`:`<pre class="code">${esc(d.content)}</pre>`)+(d.truncated?'<div class="muted">â€¦truncated</div>':"");v.scrollIntoView({behavior:"smooth",block:"nearest"})}
 async function saveUrl(b){await post("/api/projects/"+encodeURIComponent(ASEL),{url:$("purl").value.trim()},"PATCH");b.textContent="âœ“ Saved";await loadProjects();loadProject(ASEL)}
-=======
-  return `<div class="tl"><h4>${slug?"📁 "+esc(nameOf(slug)):"📌 No project"} <span class="muted">· ${done}/${ts.length} finished · started ${when(st)} · last update ${ago(last)}</span></h4>${axis}
-  ${ts.map(t=>{const end=t.finished||now,l=(t.ts-t0)/span*100,w=Math.max((end-t.ts)/span*100,.8);
-   return `<div class="tlr"><div class="tll" title="${esc(t.title)}">${P[t.agent]?.emo||""} ${esc(t.title)}</div><div class="lane"><div class="bar ${t.finished?"":"open"}" style="--c:${P[t.agent]?.t||"#999"};left:${Math.min(l,99)}%;width:${Math.min(w,100-l)}%" title="${esc(P[t.agent]?.name)} · ${t.status} · ${when(t.ts)} → ${t.finished?when(t.finished):"now"}">${esc(P[t.agent]?.name||"")} · ${t.status}</div></div></div>`}).join("")}</div>`}).join("")}
-async function openArchive(slug){closeD();modal("archive","🗄️ Archive · project folders");await loadProjects();ASEL=slug||(PROJ.some(p=>p.slug===ASEL)?ASEL:PROJ[0]?.slug);renderArchive()}
-function renderArchive(){$("mb").innerHTML=`<div class="arch"><div>
-  <div class="card"><h3>➕ New project folder</h3><input id="npn" placeholder="Project name"><input id="npu" placeholder="URL (optional)" style="margin-top:6px"><textarea id="npd" placeholder="Short description (optional)" style="margin-top:6px;min-height:44px"></textarea><div class="row"><button onclick="newProject()">Create</button><span class="msg" id="npm"></span></div></div>
-  ${PROJ.map(p=>`<div class="card pf ${p.slug===ASEL?"on":""}" data-s="${esc(p.slug)}" onclick="ASEL=this.dataset.s;renderArchive()"><div style="font-size:30px">📁</div><div style="min-width:0"><b>${esc(p.name)}</b>
-   <div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(p.path)}">${esc(p.path)}</div><div class="muted">${p.tasks} tasks${p.url?" · 🔗 "+esc(p.url):""}</div></div></div>`).join("")||'<div class="muted">No projects yet. Ask 🛎️ Sara to build something!</div>'}
- </div><div id="adet"></div></div>`;if(ASEL)loadProject(ASEL)}
-const safeUrl=u=>/^https?:\/\//i.test(u)?u:"https://"+u,kb=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB";
-const ficon=p=>/\.(md|txt)$/.test(p)?"📝":/\.(svg|png|jpe?g|gif|webp)$/.test(p)?"🖼️":/\.(mp4|mov|webm)$/.test(p)?"🎬":/\.(json|ya?ml|toml)$/.test(p)?"⚙️":"📄";
-async function loadProject(slug){const r=await fetch("https://tiny-office-2.onrender.com/api/projects/"+encodeURIComponent(slug));if(!r.ok||MK!=="archive")return;const d=await r.json();
- $("adet").innerHTML=`<div class="card"><h3>📁 ${esc(d.name)}</h3><div class="muted">${esc(d.description||"")}</div>
- <label>Folder path</label><div class="row" style="margin-top:0"><code style="flex:1;padding:6px 8px">${esc(d.path)}</code><button class="ghost" data-p="${esc(d.path)}" onclick="navigator.clipboard.writeText(this.dataset.p);this.textContent='✓ Copied'">📋 Copy</button><button class="ghost" onclick="post('/api/projects/'+encodeURIComponent(ASEL)+'/reveal')">📂 Open folder</button></div>
- <label>URL</label><div class="row" style="margin-top:0"><input id="purl" value="${esc(d.url)}" placeholder="https://…" style="flex:1;width:auto"><button class="ghost" onclick="saveUrl(this)">💾 Save</button>${d.url?`<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener"><button class="ghost">🔗 Open</button></a>`:""}</div>
- <div class="row"><span class="chip">${d.tasks} tasks</span>${Object.entries(d.counts).map(([k,v])=>`<span class="chip">${k}: ${v}</span>`).join("")}</div>
- <div class="row"><button class="ghost" onclick="openCal(ASEL)">📅 Calendar</button><button class="ghost" onclick="openBoard(ASEL,'timeline')">📊 Timeline</button><button class="ghost" onclick="chore('clean',ASEL).then(()=>loadProject(ASEL))">🧹 Ollie: clean</button><button class="ghost" onclick="chore('readme',ASEL).then(()=>loadProject(ASEL))">📝 Refresh README</button></div></div>
- <div class="card"><h3>📖 README.md</h3><div class="md">${md(d.readme||"_No README yet_")}</div></div>
- <div class="card"><h3>🗂️ Files (${d.files.length})</h3><div class="files">${d.files.map(f=>`<div data-f="${esc(f.path)}" onclick="viewFile(this.dataset.f)">${ficon(f.path)} ${esc(f.path)} <span class="muted">${kb(f.size)}</span></div>`).join("")}</div><div id="fview"></div></div>`}
-async function viewFile(path){const r=await fetch(`/api/projects/${encodeURIComponent(ASEL)}/file?path=${encodeURIComponent(path)}`);const d=await r.json(),v=$("fview");
- v.innerHTML=`<h4 style="margin:12px 0 6px">${ficon(path)} ${esc(path)}</h4>`+(d.binary?'<div class="muted">Binary file. Use 📂 Open folder to view it.</div>':/\.md$/.test(path)?`<div class="md">${md(d.content)}</div>`:`<pre class="code">${esc(d.content)}</pre>`)+(d.truncated?'<div class="muted">…truncated</div>':"");v.scrollIntoView({behavior:"smooth",block:"nearest"})}
-async function saveUrl(b){await post("/api/projects/"+encodeURIComponent(ASEL),{url:$("purl").value.trim()},"PATCH");b.textContent="✓ Saved";await loadProjects();loadProject(ASEL)}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 async function newProject(){const name=$("npn").value.trim();if(!name){$("npm").textContent="Name required";return}
  const r=await post("/api/projects",{name,url:$("npu").value.trim(),description:$("npd").value.trim()});if(!r.ok){$("npm").textContent="Could not create";return}
@@ -712,9 +712,9 @@ const PAL=["#ff7a59","#5fa8ff","#3fbf7f","#b28cff","#ffb02e","#ff6fa3","#2fb8b0"
 const pcol=s=>s?PAL[[...s].reduce((h,c)=>h*31+c.charCodeAt(0)>>>0,7)%PAL.length]:"#9aa7c7";
 const dkey=d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 <<<<<<< HEAD
-async function openCal(p){if(p!==undefined)CP=p;closeD();const n=new Date();CM=CM||new Date(n.getFullYear(),n.getMonth(),1);CSEL=CSEL||dkey(n);CKEY="";modal("cal","ðŸ“… Calendar");await renderCal(true)}
+async function openCal(p){if(p!==undefined)CP=p;closeD();const n=new Date();CM=CM||new Date(n.getFullYear(),n.getMonth(),1);CSEL=CSEL||dkey(n);CKEY="";modal("cal","Ã°Å¸â€œâ€¦ Calendar");await renderCal(true)}
 =======
-async function openCal(p){if(p!==undefined)CP=p;closeD();const n=new Date();CM=CM||new Date(n.getFullYear(),n.getMonth(),1);CSEL=CSEL||dkey(n);CKEY="";modal("cal","📅 Calendar");await renderCal(true)}
+async function openCal(p){if(p!==undefined)CP=p;closeD();const n=new Date();CM=CM||new Date(n.getFullYear(),n.getMonth(),1);CSEL=CSEL||dkey(n);CKEY="";modal("cal","ðŸ“… Calendar");await renderCal(true)}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 function calNav(k){const n=new Date();CM=k===0?new Date(n.getFullYear(),n.getMonth(),1):new Date(CM.getFullYear(),CM.getMonth()+k,1);if(k===0)CSEL=dkey(n);renderCal(true)}
 async function renderCal(force){let d;try{d=await (await fetch("https://tiny-office-2.onrender.com/api/board")).json()}catch{return}if(MK!=="cal")return;
@@ -725,15 +725,15 @@ async function renderCal(force){let d;try{d=await (await fetch("https://tiny-off
   const open=ts.some(t=>["queued","waiting","working","review"].includes(t.status)),done=ts.filter(t=>["done","rejected"].includes(t.status)).length;
   return{...p,ts,done,open,start:ts.length?Math.min(...ts.map(t=>t.ts)):null,end:open?now:ts.length?Math.max(...ts.map(t=>t.finished||t.ts)):null}}).filter(p=>p.start);
 <<<<<<< HEAD
+ $("mx").innerHTML=`<select onchange="CP=this.value;renderCal(true)"><option value="">All projects</option><option value="__none" ${CP==="__none"?"selected":""}>Ã°Å¸â€œÅ’ No project</option>${d.projects.map(p=>`<option value="${esc(p.slug)}" ${p.slug===CP?"selected":""}>Ã°Å¸â€œÂ ${esc(p.name)}</option>`).join("")}</select>
+  <button class="ghost" onclick="calNav(-1)">Ã¢â€”â‚¬</button><b style="min-width:130px;text-align:center">${CM.toLocaleString([],{month:"long",year:"numeric"})}</b><button class="ghost" onclick="calNav(1)">Ã¢â€“Â¶</button><button class="ghost" onclick="calNav(0)">Today</button>`;
+ const prog=projs.map(p=>{const pct=Math.round(p.done/p.ts.length*100);return `<div class="card" style="--c:${pcol(p.slug)}" data-s="${esc(p.slug)}" onclick="CP=this.dataset.s;renderCal(true)">
+  <b>Ã°Å¸â€œÂ ${esc(p.name)}</b><div class="muted">${p.done}/${p.ts.length} tasks Ã‚Â· ${p.open?"Ã°Å¸Å¸Â¢ in progress":"Ã¢Å“â€¦ complete"} Ã‚Â· ${when(p.start).split(",")[0]} Ã¢â€ â€™ ${p.open?"now":when(p.end).split(",")[0]}</div><div class="prog"><i style="width:${pct}%"></i></div></div>`}).join("");
+=======
  $("mx").innerHTML=`<select onchange="CP=this.value;renderCal(true)"><option value="">All projects</option><option value="__none" ${CP==="__none"?"selected":""}>ðŸ“Œ No project</option>${d.projects.map(p=>`<option value="${esc(p.slug)}" ${p.slug===CP?"selected":""}>ðŸ“ ${esc(p.name)}</option>`).join("")}</select>
   <button class="ghost" onclick="calNav(-1)">â—€</button><b style="min-width:130px;text-align:center">${CM.toLocaleString([],{month:"long",year:"numeric"})}</b><button class="ghost" onclick="calNav(1)">â–¶</button><button class="ghost" onclick="calNav(0)">Today</button>`;
  const prog=projs.map(p=>{const pct=Math.round(p.done/p.ts.length*100);return `<div class="card" style="--c:${pcol(p.slug)}" data-s="${esc(p.slug)}" onclick="CP=this.dataset.s;renderCal(true)">
   <b>ðŸ“ ${esc(p.name)}</b><div class="muted">${p.done}/${p.ts.length} tasks Â· ${p.open?"ðŸŸ¢ in progress":"âœ… complete"} Â· ${when(p.start).split(",")[0]} â†’ ${p.open?"now":when(p.end).split(",")[0]}</div><div class="prog"><i style="width:${pct}%"></i></div></div>`}).join("");
-=======
- $("mx").innerHTML=`<select onchange="CP=this.value;renderCal(true)"><option value="">All projects</option><option value="__none" ${CP==="__none"?"selected":""}>📌 No project</option>${d.projects.map(p=>`<option value="${esc(p.slug)}" ${p.slug===CP?"selected":""}>📁 ${esc(p.name)}</option>`).join("")}</select>
-  <button class="ghost" onclick="calNav(-1)">◀</button><b style="min-width:130px;text-align:center">${CM.toLocaleString([],{month:"long",year:"numeric"})}</b><button class="ghost" onclick="calNav(1)">▶</button><button class="ghost" onclick="calNav(0)">Today</button>`;
- const prog=projs.map(p=>{const pct=Math.round(p.done/p.ts.length*100);return `<div class="card" style="--c:${pcol(p.slug)}" data-s="${esc(p.slug)}" onclick="CP=this.dataset.s;renderCal(true)">
-  <b>📁 ${esc(p.name)}</b><div class="muted">${p.done}/${p.ts.length} tasks · ${p.open?"🟢 in progress":"✅ complete"} · ${when(p.start).split(",")[0]} → ${p.open?"now":when(p.end).split(",")[0]}</div><div class="prog"><i style="width:${pct}%"></i></div></div>`}).join("");
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
  const first=new Date(CM),off=(first.getDay()+6)%7,start=new Date(first.getFullYear(),first.getMonth(),1-off),today=dkey(new Date());
  const cells=[];for(let i=0;i<42;i++){const day=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),a=day/1000,b=a+86400,k=dkey(day);
@@ -743,6 +743,15 @@ async function renderCal(force){let d;try{d=await (await fetch("https://tiny-off
    ${ts.slice(0,3).map(t=>`<div class="tchip" style="--c:${pcol(t.project)}" title="${esc(t.title)}">${P[t.agent]?.emo||""} ${esc(t.title)}</div>`).join("")}${ts.length>3?`<div class="muted">+${ts.length-3} more</div>`:""}</div>`)}
  const [y,m,dd]=CSEL.split("-").map(Number),sa=new Date(y,m,dd)/1000,sb=sa+86400,sel=tasks.filter(t=>t.ts<sb&&(t.finished||now)>=sa).sort((a,b)=>a.ts-b.ts);
 <<<<<<< HEAD
+ const agenda=sel.map(t=>{const ev=[t.ts>=sa&&t.ts<sb&&`Ã°Å¸â€œÂ¥ assigned ${when(t.ts).split(", ")[1]||""}`,t.started>=sa&&t.started<sb&&`Ã¢Å“ÂÃ¯Â¸Â started ${when(t.started).split(", ")[1]||""}`,t.finished>=sa&&t.finished<sb&&`Ã°Å¸ÂÂ finished ${when(t.finished).split(", ")[1]||""}`].filter(Boolean);
+  return `<div class="t" style="border-left:6px solid ${pcol(t.project)}"><div class="top"><span class="ttl">${P[t.agent]?.emo||""} <b>${esc(P[t.agent]?.name||t.agent)}</b> Ã‚Â· ${esc(t.title)}</span><span class="st ${t.status}">${t.status}</span></div>
+  ${t.project?`<span class="chip">Ã°Å¸â€œÂ ${esc(nameOf(t.project))}</span>`:""}${ev.map(x=>`<span class="chip">${x}</span>`).join("")}${t.review?`<span class="chip" title="${esc(t.review.feedback)}">${t.review.approved?"Ã¢Å“â€¦ approved":"Ã°Å¸â€Â§ fixes requested"}</span>`:""}</div>`}).join("");
+ $("mb").innerHTML=`${prog?`<div class="pgrid">${prog}</div>`:""}<div class="calw"><div class="cal">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(w=>`<div class="wd">${w}</div>`).join("")}${cells.join("")}</div></div>
+  <div class="card" style="margin-top:12px"><h3>Ã°Å¸â€”â€œÃ¯Â¸Â ${new Date(y,m,dd).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})} Ã‚Â· ${sel.length} task(s)</h3>${agenda||'<div class="muted">Nothing on this day.</div>'}</div>`}
+
+/* ---------- offices & people (custom agents with the same avatar system) ---------- */
+const ROOMNAME={gm:"Ã°Å¸â€˜â€ General Manager",pm:"Ã°Å¸â€œÅ  Project Manager",mkt:"Ã°Å¸â€™Â» Marketing team",arch:"Ã°Å¸â€”â€žÃ¯Â¸Â Archive",lounge:"Ã¢Ëœâ€¢ Lounge",front:"Ã°Å¸â€ºÅ½Ã¯Â¸Â Front office",cre:"Ã°Å¸Å½Â¨ Creative team",dev:"Ã°Å¸â€˜Â¨Ã¢â‚¬ÂÃ°Å¸â€™Â» Dev team"};
+=======
  const agenda=sel.map(t=>{const ev=[t.ts>=sa&&t.ts<sb&&`ðŸ“¥ assigned ${when(t.ts).split(", ")[1]||""}`,t.started>=sa&&t.started<sb&&`âœï¸ started ${when(t.started).split(", ")[1]||""}`,t.finished>=sa&&t.finished<sb&&`ðŸ finished ${when(t.finished).split(", ")[1]||""}`].filter(Boolean);
   return `<div class="t" style="border-left:6px solid ${pcol(t.project)}"><div class="top"><span class="ttl">${P[t.agent]?.emo||""} <b>${esc(P[t.agent]?.name||t.agent)}</b> Â· ${esc(t.title)}</span><span class="st ${t.status}">${t.status}</span></div>
   ${t.project?`<span class="chip">ðŸ“ ${esc(nameOf(t.project))}</span>`:""}${ev.map(x=>`<span class="chip">${x}</span>`).join("")}${t.review?`<span class="chip" title="${esc(t.review.feedback)}">${t.review.approved?"âœ… approved":"ðŸ”§ fixes requested"}</span>`:""}</div>`}).join("");
@@ -751,15 +760,6 @@ async function renderCal(force){let d;try{d=await (await fetch("https://tiny-off
 
 /* ---------- offices & people (custom agents with the same avatar system) ---------- */
 const ROOMNAME={gm:"ðŸ‘” General Manager",pm:"ðŸ“Š Project Manager",mkt:"ðŸ’» Marketing team",arch:"ðŸ—„ï¸ Archive",lounge:"â˜• Lounge",front:"ðŸ›Žï¸ Front office",cre:"ðŸŽ¨ Creative team",dev:"ðŸ‘¨â€ðŸ’» Dev team"};
-=======
- const agenda=sel.map(t=>{const ev=[t.ts>=sa&&t.ts<sb&&`📥 assigned ${when(t.ts).split(", ")[1]||""}`,t.started>=sa&&t.started<sb&&`✍️ started ${when(t.started).split(", ")[1]||""}`,t.finished>=sa&&t.finished<sb&&`🏁 finished ${when(t.finished).split(", ")[1]||""}`].filter(Boolean);
-  return `<div class="t" style="border-left:6px solid ${pcol(t.project)}"><div class="top"><span class="ttl">${P[t.agent]?.emo||""} <b>${esc(P[t.agent]?.name||t.agent)}</b> · ${esc(t.title)}</span><span class="st ${t.status}">${t.status}</span></div>
-  ${t.project?`<span class="chip">📁 ${esc(nameOf(t.project))}</span>`:""}${ev.map(x=>`<span class="chip">${x}</span>`).join("")}${t.review?`<span class="chip" title="${esc(t.review.feedback)}">${t.review.approved?"✅ approved":"🔧 fixes requested"}</span>`:""}</div>`}).join("");
- $("mb").innerHTML=`${prog?`<div class="pgrid">${prog}</div>`:""}<div class="calw"><div class="cal">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(w=>`<div class="wd">${w}</div>`).join("")}${cells.join("")}</div></div>
-  <div class="card" style="margin-top:12px"><h3>🗓️ ${new Date(y,m,dd).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})} · ${sel.length} task(s)</h3>${agenda||'<div class="muted">Nothing on this day.</div>'}</div>`}
-
-/* ---------- offices & people (custom agents with the same avatar system) ---------- */
-const ROOMNAME={gm:"👔 General Manager",pm:"📊 Project Manager",mkt:"💻 Marketing team",arch:"🗄️ Archive",lounge:"☕ Lounge",front:"🛎️ Front office",cre:"🎨 Creative team",dev:"👨‍💻 Dev team"};
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 const rname=r=>r.custom?`${r.custom.emoji} ${r.custom.name}`:ROOMNAME[r.id];
 const BUILTIN_IN={gm:["boss"],pm:["max"],mkt:["sam","mira","wally","iggy","wren","rex","dex"],front:["sara"],cre:["vito","gigi"],dev:["momo","webb"],lounge:["ollie"]};
@@ -768,6 +768,19 @@ let AFEDIT=null;
 const brainSel=(id,cur,attr="")=>`<select ${attr} style="width:auto"><option value="">Default brain</option>${Object.entries(PROV).map(([k,v])=>`<option value="${k}" ${cur===k?"selected":""}>${PICON[k]} ${esc(v)}</option>`).join("")}</select>`;
 const opts=(o,cur)=>Object.entries(o).map(([k,v])=>`<option value="${k}" ${cur===k?"selected":""}>${esc(v)}</option>`).join("");
 <<<<<<< HEAD
+function officeHTML(){const e=AFEDIT&&TEAM.agents.find(a=>a.id===AFEDIT),v=e||{colors:["#8ad0ff","#a8dcff","#ffffff"],tone:"#5fa8ff",style:"plain",hat:"none",hold:"laptop",scale:1.5,emoji:"Ã°Å¸â„¢â€š",item:"Ã¢Â­Â"};
+ const offices=RM.filter(r=>capOf(r)&&(usedIn(r,AFEDIT)<capOf(r)));
+ return `<div class="card"><h3>Ã°Å¸ÂÂ¢ Offices</h3>${RM.map(r=>`<div class="t"><div class="top"><span class="ttl">${rname(r)}</span><span class="muted">${[...(BUILTIN_IN[r.id]||[]),...TEAM.agents.filter(a=>a.office===r.id).map(a=>a.id)].map(k=>P[k]?.emo).join(" ")}${capOf(r)?` Ã‚Â· ${capOf(r)-usedIn(r)} free desk(s)`:""}</span></div>
+   ${r.custom?`<div class="row"><button class="ghost" data-o="${r.id}" onclick="delOffice(this.dataset.o,this)">Ã°Å¸â€”â€˜Ã¯Â¸Â Remove office</button><span class="msg"></span></div>`:""}</div>`).join("")}
+  <h3 style="margin-top:14px">Ã¢Å¾â€¢ Build a new office</h3><input id="on" placeholder="Office name, e.g. Sales team"><div class="row"><input id="oe" value="Ã°Å¸ÂÂ¢" style="width:70px" title="Emoji"><span class="muted">Floor colour</span><input id="oc" type="color" value="#cfe8ff" style="width:56px;padding:2px">
+  <button onclick="newOffice(this)">Ã°Å¸Ââ€”Ã¯Â¸Â Build</button><span class="msg"></span></div><div class="muted">New offices are added at the east end of the building, each with 4 desks.</div></div>
+ <div class="card"><h3>Ã°Å¸Â§â€˜Ã¢â‚¬ÂÃ°Å¸Â¤ÂÃ¢â‚¬ÂÃ°Å¸Â§â€˜ People & their AI brain</h3>${Object.keys(P).filter(k=>k!=="boss").map(k=>`<div class="t"><div class="top"><span class="ttl">${P[k].emo} <b>${esc(P[k].name)}</b> <span class="muted">${esc(P[k].role.split(" Ã‚Â· ")[0])}</span></span>
+   ${brainSel(k,TEAM.brains[k],`onchange="setBrain('${k}',this.value,this)"`)}</div>${P[k].custom?`<div class="row"><button class="ghost" onclick="editAgent('${k}')">Ã¢Å“ÂÃ¯Â¸Â Edit</button><button class="ghost" onclick="delAgent('${k}',this)">Ã°Å¸â€”â€˜Ã¯Â¸Â Remove</button><span class="msg"></span></div>`:""}</div>`).join("")}</div>
+ <div class="card" id="af"><h3>${e?"Ã¢Å“ÂÃ¯Â¸Â Edit "+esc(e.name):"Ã¢Å¾â€¢ Hire a new team member"}</h3>
+  <div style="display:grid;grid-template-columns:1fr 220px;gap:12px;align-items:start"><div>
+   <label>Name</label><input id="an" value="${esc(v.name||"")}" placeholder="e.g. Layla"><label>Job title</label><input id="ar" value="${esc(v.role||"")}" placeholder="e.g. Sales Agent">
+   <div class="row"><input id="ae" value="${esc(v.emoji)}" style="width:70px" title="Avatar emoji"><input id="ai" value="${esc(v.item)}" style="width:70px" title="Task icon"><span class="muted">emoji Ã‚Â· task icon</span></div>
+=======
 function officeHTML(){const e=AFEDIT&&TEAM.agents.find(a=>a.id===AFEDIT),v=e||{colors:["#8ad0ff","#a8dcff","#ffffff"],tone:"#5fa8ff",style:"plain",hat:"none",hold:"laptop",scale:1.5,emoji:"ðŸ™‚",item:"â­"};
  const offices=RM.filter(r=>capOf(r)&&(usedIn(r,AFEDIT)<capOf(r)));
  return `<div class="card"><h3>ðŸ¢ Offices</h3>${RM.map(r=>`<div class="t"><div class="top"><span class="ttl">${rname(r)}</span><span class="muted">${[...(BUILTIN_IN[r.id]||[]),...TEAM.agents.filter(a=>a.office===r.id).map(a=>a.id)].map(k=>P[k]?.emo).join(" ")}${capOf(r)?` Â· ${capOf(r)-usedIn(r)} free desk(s)`:""}</span></div>
@@ -780,19 +793,6 @@ function officeHTML(){const e=AFEDIT&&TEAM.agents.find(a=>a.id===AFEDIT),v=e||{c
   <div style="display:grid;grid-template-columns:1fr 220px;gap:12px;align-items:start"><div>
    <label>Name</label><input id="an" value="${esc(v.name||"")}" placeholder="e.g. Layla"><label>Job title</label><input id="ar" value="${esc(v.role||"")}" placeholder="e.g. Sales Agent">
    <div class="row"><input id="ae" value="${esc(v.emoji)}" style="width:70px" title="Avatar emoji"><input id="ai" value="${esc(v.item)}" style="width:70px" title="Task icon"><span class="muted">emoji Â· task icon</span></div>
-=======
-function officeHTML(){const e=AFEDIT&&TEAM.agents.find(a=>a.id===AFEDIT),v=e||{colors:["#8ad0ff","#a8dcff","#ffffff"],tone:"#5fa8ff",style:"plain",hat:"none",hold:"laptop",scale:1.5,emoji:"🙂",item:"⭐"};
- const offices=RM.filter(r=>capOf(r)&&(usedIn(r,AFEDIT)<capOf(r)));
- return `<div class="card"><h3>🏢 Offices</h3>${RM.map(r=>`<div class="t"><div class="top"><span class="ttl">${rname(r)}</span><span class="muted">${[...(BUILTIN_IN[r.id]||[]),...TEAM.agents.filter(a=>a.office===r.id).map(a=>a.id)].map(k=>P[k]?.emo).join(" ")}${capOf(r)?` · ${capOf(r)-usedIn(r)} free desk(s)`:""}</span></div>
-   ${r.custom?`<div class="row"><button class="ghost" data-o="${r.id}" onclick="delOffice(this.dataset.o,this)">🗑️ Remove office</button><span class="msg"></span></div>`:""}</div>`).join("")}
-  <h3 style="margin-top:14px">➕ Build a new office</h3><input id="on" placeholder="Office name, e.g. Sales team"><div class="row"><input id="oe" value="🏢" style="width:70px" title="Emoji"><span class="muted">Floor colour</span><input id="oc" type="color" value="#cfe8ff" style="width:56px;padding:2px">
-  <button onclick="newOffice(this)">🏗️ Build</button><span class="msg"></span></div><div class="muted">New offices are added at the east end of the building, each with 4 desks.</div></div>
- <div class="card"><h3>🧑‍🤝‍🧑 People & their AI brain</h3>${Object.keys(P).filter(k=>k!=="boss").map(k=>`<div class="t"><div class="top"><span class="ttl">${P[k].emo} <b>${esc(P[k].name)}</b> <span class="muted">${esc(P[k].role.split(" · ")[0])}</span></span>
-   ${brainSel(k,TEAM.brains[k],`onchange="setBrain('${k}',this.value,this)"`)}</div>${P[k].custom?`<div class="row"><button class="ghost" onclick="editAgent('${k}')">✏️ Edit</button><button class="ghost" onclick="delAgent('${k}',this)">🗑️ Remove</button><span class="msg"></span></div>`:""}</div>`).join("")}</div>
- <div class="card" id="af"><h3>${e?"✏️ Edit "+esc(e.name):"➕ Hire a new team member"}</h3>
-  <div style="display:grid;grid-template-columns:1fr 220px;gap:12px;align-items:start"><div>
-   <label>Name</label><input id="an" value="${esc(v.name||"")}" placeholder="e.g. Layla"><label>Job title</label><input id="ar" value="${esc(v.role||"")}" placeholder="e.g. Sales Agent">
-   <div class="row"><input id="ae" value="${esc(v.emoji)}" style="width:70px" title="Avatar emoji"><input id="ai" value="${esc(v.item)}" style="width:70px" title="Task icon"><span class="muted">emoji · task icon</span></div>
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
    <label>Office</label><select id="ao">${offices.map(r=>`<option value="${r.id}" ${v.office===r.id?"selected":""}>${rname(r)} (${capOf(r)-usedIn(r,AFEDIT)} free)</option>`).join("")||'<option value="">No free desks: build an office first</option>'}</select>
   </div><div><div id="pv" style="width:220px;height:220px;border:3px solid var(--ink);border-radius:14px;overflow:hidden;box-shadow:0 4px 0 var(--ink)"></div><div class="muted" style="text-align:center">live preview</div></div></div>
@@ -804,9 +804,9 @@ function officeHTML(){const e=AFEDIT&&TEAM.agents.find(a=>a.id===AFEDIT),v=e||{c
   <label><input type="checkbox" id="af2" ${v.files?"checked":""} style="width:auto"> Writes real files (code, SVG, documents) into project folders</label>
   <label>AI brain</label>${brainSel("",e?TEAM.brains[e.id]:"",'id="ab"')}
 <<<<<<< HEAD
-  <div class="row"><button onclick="saveAgent(this)">${e?"ðŸ’¾ Save changes":"ðŸŽ‰ Hire"}</button>${e?`<button class="ghost" onclick="AFEDIT=null;openManager('office')">Cancel</button>`:""}<span class="msg"></span></div></div>`}
+  <div class="row"><button onclick="saveAgent(this)">${e?"Ã°Å¸â€™Â¾ Save changes":"Ã°Å¸Å½â€° Hire"}</button>${e?`<button class="ghost" onclick="AFEDIT=null;openManager('office')">Cancel</button>`:""}<span class="msg"></span></div></div>`}
 =======
-  <div class="row"><button onclick="saveAgent(this)">${e?"💾 Save changes":"🎉 Hire"}</button>${e?`<button class="ghost" onclick="AFEDIT=null;openManager('office')">Cancel</button>`:""}<span class="msg"></span></div></div>`}
+  <div class="row"><button onclick="saveAgent(this)">${e?"ðŸ’¾ Save changes":"ðŸŽ‰ Hire"}</button>${e?`<button class="ghost" onclick="AFEDIT=null;openManager('office')">Cancel</button>`:""}<span class="msg"></span></div></div>`}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 function formSpec(){const g=id=>$(id)?.value;return{name:g("an"),c:[g("c0"),g("c1"),g("c2")],t:g("c3"),s:+g("az"),style:g("as"),hat:g("ah"),hold:g("ad"),custom:true,limb:g("as")==="iggy"?"#2d3047":undefined}}
 let PV=null;
@@ -828,30 +828,30 @@ async function delAgent(id,btn){if(!confirm(`Remove ${P[id].name} from the team?
  if(!r.ok){btn.parentElement.querySelector(".msg").textContent=(await r.json()).detail;return}reloadTo("office")}
 async function saveAgent(btn){const m=btn.parentElement.querySelector(".msg"),sp=formSpec(),g=id=>$(id).value;
 <<<<<<< HEAD
+ const body={name:g("an").trim(),role:g("ar").trim(),emoji:g("ae").trim()||"Ã°Å¸â„¢â€š",item:g("ai").trim()||"Ã¢Â­Â",tone:sp.t,colors:sp.c,style:sp.style,hat:sp.hat,hold:sp.hold,scale:sp.s,
+  prompt:g("ap").trim(),files:$("af2").checked,office:g("ao"),provider:g("ab")};
+ if(!body.name||!body.role){m.textContent="Name and job title are required";return}if(!body.office){m.textContent="Build an office with free desks first";return}
+ const r=await post(AFEDIT?"/api/agents/"+AFEDIT:"/api/agents",body,AFEDIT?"PATCH":"POST");const d=await r.json();if(!r.ok){m.textContent="Ã¢Å¡Â Ã¯Â¸Â "+d.detail;return}reloadTo(d.id)}
+=======
  const body={name:g("an").trim(),role:g("ar").trim(),emoji:g("ae").trim()||"ðŸ™‚",item:g("ai").trim()||"â­",tone:sp.t,colors:sp.c,style:sp.style,hat:sp.hat,hold:sp.hold,scale:sp.s,
   prompt:g("ap").trim(),files:$("af2").checked,office:g("ao"),provider:g("ab")};
  if(!body.name||!body.role){m.textContent="Name and job title are required";return}if(!body.office){m.textContent="Build an office with free desks first";return}
  const r=await post(AFEDIT?"/api/agents/"+AFEDIT:"/api/agents",body,AFEDIT?"PATCH":"POST");const d=await r.json();if(!r.ok){m.textContent="âš ï¸ "+d.detail;return}reloadTo(d.id)}
-=======
- const body={name:g("an").trim(),role:g("ar").trim(),emoji:g("ae").trim()||"🙂",item:g("ai").trim()||"⭐",tone:sp.t,colors:sp.c,style:sp.style,hat:sp.hat,hold:sp.hold,scale:sp.s,
-  prompt:g("ap").trim(),files:$("af2").checked,office:g("ao"),provider:g("ab")};
- if(!body.name||!body.role){m.textContent="Name and job title are required";return}if(!body.office){m.textContent="Build an office with free desks first";return}
- const r=await post(AFEDIT?"/api/agents/"+AFEDIT:"/api/agents",body,AFEDIT?"PATCH":"POST");const d=await r.json();if(!r.ok){m.textContent="⚠️ "+d.detail;return}reloadTo(d.id)}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 
 /* ---------- manager / settings ---------- */
 let CFG={};
 const f=(k,lbl,type="text",ph="")=>`<label>${lbl}</label>${type==="area"?`<textarea data-k="${k}" placeholder="${ph}">${esc(CFG[k])}</textarea>`:`<input data-k="${k}" type="${type}" value="${esc(CFG[k])}" placeholder="${ph}">`}`;
 <<<<<<< HEAD
+const brainHTML=()=>`<b>${esc(H.provider_label||"AI")}:</b> ${H.reachable?"Ã°Å¸Å¸Â¢ connected":"Ã°Å¸â€Â´ not connected"} Ã‚Â· <b>Model:</b> ${esc(H.model||"")} ${H.model_ready?"Ã°Å¸Å¸Â¢":"Ã°Å¸â€Â´ not found"}
+ ${H.error?`<div class="muted">Ã¢Å¡Â Ã¯Â¸Â ${esc(H.error)}</div>`:""}${H.pull?.status?`<div class="muted">Download: ${esc(H.pull.status)} ${H.pull.pct?H.pull.pct+"%":""}</div>`:""}`;
+const PROV=TEAM.providers,PICON={ollama:"Ã°Å¸Â¦â„¢",openai:"Ã°Å¸Å¸Â¢",anthropic:"Ã°Å¸Å¸Â ",gemini:"Ã°Å¸â€Â·",deepseek:"Ã°Å¸Ââ€¹",qwen:"Ã°Å¸Å¸Â£"};
+const KEYHINT={ollama:"ollama.com/settings/keys",openai:"platform.openai.com/api-keys",anthropic:"console.anthropic.com Ã¢â€ â€™ API keys",gemini:"aistudio.google.com/apikey",deepseek:"platform.deepseek.com/api_keys",qwen:"Alibaba Cloud Model Studio Ã¢â€ â€™ API keys"};
+=======
 const brainHTML=()=>`<b>${esc(H.provider_label||"AI")}:</b> ${H.reachable?"ðŸŸ¢ connected":"ðŸ”´ not connected"} Â· <b>Model:</b> ${esc(H.model||"")} ${H.model_ready?"ðŸŸ¢":"ðŸ”´ not found"}
  ${H.error?`<div class="muted">âš ï¸ ${esc(H.error)}</div>`:""}${H.pull?.status?`<div class="muted">Download: ${esc(H.pull.status)} ${H.pull.pct?H.pull.pct+"%":""}</div>`:""}`;
 const PROV=TEAM.providers,PICON={ollama:"ðŸ¦™",openai:"ðŸŸ¢",anthropic:"ðŸŸ ",gemini:"ðŸ”·",deepseek:"ðŸ‹",qwen:"ðŸŸ£"};
 const KEYHINT={ollama:"ollama.com/settings/keys",openai:"platform.openai.com/api-keys",anthropic:"console.anthropic.com â†’ API keys",gemini:"aistudio.google.com/apikey",deepseek:"platform.deepseek.com/api_keys",qwen:"Alibaba Cloud Model Studio â†’ API keys"};
-=======
-const brainHTML=()=>`<b>${esc(H.provider_label||"AI")}:</b> ${H.reachable?"🟢 connected":"🔴 not connected"} · <b>Model:</b> ${esc(H.model||"")} ${H.model_ready?"🟢":"🔴 not found"}
- ${H.error?`<div class="muted">⚠️ ${esc(H.error)}</div>`:""}${H.pull?.status?`<div class="muted">Download: ${esc(H.pull.status)} ${H.pull.pct?H.pull.pct+"%":""}</div>`:""}`;
-const PROV=TEAM.providers,PICON={ollama:"🦙",openai:"🟢",anthropic:"🟠",gemini:"🔷",deepseek:"🐋",qwen:"🟣"};
-const KEYHINT={ollama:"ollama.com/settings/keys",openai:"platform.openai.com/api-keys",anthropic:"console.anthropic.com → API keys",gemini:"aistudio.google.com/apikey",deepseek:"platform.deepseek.com/api_keys",qwen:"Alibaba Cloud Model Studio → API keys"};
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 const provCard=p=>{const U=p.toUpperCase(),on=(CFG.LLM_PROVIDER||"ollama")===p;
  return `<div class="card" style="${on?"border-color:var(--accent)":""}"><h3>${PICON[p]} ${esc(PROV[p])}${on?' <span class="chip">default brain</span>':""}</h3>
@@ -859,6 +859,37 @@ const provCard=p=>{const U=p.toUpperCase(),on=(CFG.LLM_PROVIDER||"ollama")===p;
  ${f(U+"_API_KEY","API key"+(p==="ollama"?" (cloud only)":""),"password","get one at "+KEYHINT[p])}
  <label>Model</label><input data-k="${U}_MODEL" list="ml-${p}" value="${esc(CFG[U+"_MODEL"])}"><datalist id="ml-${p}"></datalist>
 <<<<<<< HEAD
+ <div class="row"><button class="ghost" onclick="loadModels('${p}',this)">Ã°Å¸â€â€ž Load models</button><button class="ghost" onclick="test('llm-${p}',this)">Test</button><span class="msg"></span></div>
+ ${p==="ollama"?`<div class="row"><button class="ghost" onclick="save().then(()=>post('/api/pull')).then(health)">Ã¢Â¬â€¡Ã¯Â¸Â Download model (local only)</button></div>`:""}</div>`};
+async function loadModels(p,btn){const m=btn.parentElement.querySelector(".msg");m.textContent="LoadingÃ¢â‚¬Â¦";await save();
+ const r=await (await fetch("https://tiny-office-2.onrender.com/api/models?provider="+p)).json();$("ml-"+p).innerHTML=r.models.map(x=>`<option value="${esc(x)}">`).join("");
+ m.textContent=r.ok?`${r.models.length} models found. Click the model box to pick one`:"Ã¢Å¡Â Ã¯Â¸Â "+r.msg}
+async function openManager(t){closeM();tab=t||tab;CFG=await (await fetch("https://tiny-office-2.onrender.com/api/settings")).json();const T={team:"Ã°Å¸â€˜Â¥ Team",office:"Ã°Å¸ÂÂ¢ Offices & people",brain:"Ã°Å¸Â§Â  AI brains",connections:"Ã°Å¸â€Å’ Connections",prompts:"Ã°Å¸Å½Â­ Personalities"};
+ const body={
+ office:officeHTML(),
+ team:`<div class="card"><h3>Ã°Å¸â€˜Â¥ Team status</h3><div class="stat" id="team"></div></div><div class="card"><h3>Ã°Å¸â€œÂ¬ Waiting for your approval</h3><div id="dtasks"></div></div>`,
+ brain:`<div class="card"><h3>Ã°Å¸Â§Â  Default AI brain</h3><div id="brain" class="msg">${brainHTML()}</div>
+  <label>Everyone uses this brain unless you give a person their own (Ã°Å¸ÂÂ¢ Offices & people tab)</label>
+  <select data-k="LLM_PROVIDER">${Object.entries(PROV).map(([k,v])=>`<option value="${k}" ${(CFG.LLM_PROVIDER||"ollama")===k?"selected":""}>${PICON[k]} ${esc(v)}</option>`).join("")}</select>
+  ${f("PARALLEL","AI calls at the same time (restart to apply)","number")}</div>
+  ${Object.keys(PROV).map(provCard).join("")}
+  <div class="card"><h3>Ã°Å¸ÂÂ·Ã¯Â¸Â Brand & workflow</h3>${f("BRAND_PROFILE","Brand profile (who you are, tone, offers)","area")}
+  <label><input type="checkbox" id="auto" ${CFG.AUTO_SEND==="true"?"checked":""} style="width:auto"> Auto-send replies without my approval</label>
+  <label><input type="checkbox" id="pmr" ${CFG.PM_REVIEW!=="false"?"checked":""} style="width:auto"> Max reviews finished project work and sends it back once for fixes if needed</label>
+  ${f("COFFEE_SECONDS","Coffee break after each task (seconds)","number")}${f("PROJECTS_DIR","Projects folder (the Archive)")}</div>`,
+ connections:`<div class="card"><h3>Ã¢Å“â€°Ã¯Â¸Â Email</h3>${f("IMAP_HOST","IMAP host","text","imap.gmail.com")}${f("IMAP_USER","IMAP user")}${f("IMAP_PASS","IMAP password / app password","password")}
+  ${f("SMTP_HOST","SMTP host","text","smtp.gmail.com")}${f("SMTP_PORT","SMTP port")}${f("SMTP_USER","SMTP user")}${f("SMTP_PASS","SMTP password","password")}${f("EMAIL_POLL_SECONDS","Check inbox every (seconds)","number")}
+  <div class="row"><button class="ghost" onclick="test('email',this)">Test</button><span class="msg"></span></div></div>
+  <div class="card"><h3>Ã°Å¸â€™Â¬ WhatsApp Cloud API</h3>${f("WA_PHONE_ID","Phone number ID")}${f("WA_TOKEN","Access token","password")}<div class="row"><button class="ghost" onclick="test('whatsapp',this)">Test</button><span class="msg"></span></div></div>
+  <div class="card"><h3>Ã°Å¸â€œÂ¸ Instagram Graph API</h3>${f("IG_USER_ID","Instagram business account ID")}${f("IG_TOKEN","Access token","password")}<div class="row"><button class="ghost" onclick="test('instagram',this)">Test</button><span class="msg"></span></div></div>
+  <div class="card"><h3>Ã°Å¸â€â€” Meta webhook</h3><div class="muted">Callback URL: <code>https://&lt;your-public-host&gt;/webhook</code><br>Subscribe WhatsApp <i>messages</i>, Instagram <i>messages</i> + <i>comments</i>.</div>${f("WEBHOOK_VERIFY_TOKEN","Verify token")}</div>`,
+ prompts:`<div class="card"><h3>Ã°Å¸Å½Â­ Employee personalities</h3>${Object.keys(P).filter(k=>k!=="boss"&&!P[k].custom).map(k=>f("PROMPT_"+k,`${P[k].i} ${P[k].name} Ã‚Â· ${P[k].role.split(" Ã‚Â· ")[0]}`,"area")).join("")}</div>`};
+ show("boss",`<div class="tabs">${Object.entries(T).map(([k,v])=>`<button class="${k===tab?"on":""}" onclick="openManager('${k}')">${v}</button>`).join("")}</div>${body[tab]}
+  ${tab!=="team"&&tab!=="office"?`<div class="row"><button onclick="save(this)">Ã°Å¸â€™Â¾ Save settings</button><span class="msg" id="saved"></span></div>`:""}`);if(tab==="office")preview()}
+async function save(btn){const d={};document.querySelectorAll("#drawer [data-k]").forEach(i=>d[i.dataset.k]=i.value);if($("auto"))d.AUTO_SEND=$("auto").checked?"true":"false";if($("pmr"))d.PM_REVIEW=$("pmr").checked?"true":"false";
+ await post("/api/settings",d);if($("saved"))$("saved").textContent="Saved Ã¢Å“â€œ";health()}
+async function test(w,btn){await save();btn.nextElementSibling.textContent="TestingÃ¢â‚¬Â¦";const r=await (await post("/api/test/"+w)).json();btn.nextElementSibling.textContent=r.msg}
+=======
  <div class="row"><button class="ghost" onclick="loadModels('${p}',this)">ðŸ”„ Load models</button><button class="ghost" onclick="test('llm-${p}',this)">Test</button><span class="msg"></span></div>
  ${p==="ollama"?`<div class="row"><button class="ghost" onclick="save().then(()=>post('/api/pull')).then(health)">â¬‡ï¸ Download model (local only)</button></div>`:""}</div>`};
 async function loadModels(p,btn){const m=btn.parentElement.querySelector(".msg");m.textContent="Loadingâ€¦";await save();
@@ -889,37 +920,6 @@ async function openManager(t){closeM();tab=t||tab;CFG=await (await fetch("https:
 async function save(btn){const d={};document.querySelectorAll("#drawer [data-k]").forEach(i=>d[i.dataset.k]=i.value);if($("auto"))d.AUTO_SEND=$("auto").checked?"true":"false";if($("pmr"))d.PM_REVIEW=$("pmr").checked?"true":"false";
  await post("/api/settings",d);if($("saved"))$("saved").textContent="Saved âœ“";health()}
 async function test(w,btn){await save();btn.nextElementSibling.textContent="Testingâ€¦";const r=await (await post("/api/test/"+w)).json();btn.nextElementSibling.textContent=r.msg}
-=======
- <div class="row"><button class="ghost" onclick="loadModels('${p}',this)">🔄 Load models</button><button class="ghost" onclick="test('llm-${p}',this)">Test</button><span class="msg"></span></div>
- ${p==="ollama"?`<div class="row"><button class="ghost" onclick="save().then(()=>post('/api/pull')).then(health)">⬇️ Download model (local only)</button></div>`:""}</div>`};
-async function loadModels(p,btn){const m=btn.parentElement.querySelector(".msg");m.textContent="Loading…";await save();
- const r=await (await fetch("https://tiny-office-2.onrender.com/api/models?provider="+p)).json();$("ml-"+p).innerHTML=r.models.map(x=>`<option value="${esc(x)}">`).join("");
- m.textContent=r.ok?`${r.models.length} models found. Click the model box to pick one`:"⚠️ "+r.msg}
-async function openManager(t){closeM();tab=t||tab;CFG=await (await fetch("https://tiny-office-2.onrender.com/api/settings")).json();const T={team:"👥 Team",office:"🏢 Offices & people",brain:"🧠 AI brains",connections:"🔌 Connections",prompts:"🎭 Personalities"};
- const body={
- office:officeHTML(),
- team:`<div class="card"><h3>👥 Team status</h3><div class="stat" id="team"></div></div><div class="card"><h3>📬 Waiting for your approval</h3><div id="dtasks"></div></div>`,
- brain:`<div class="card"><h3>🧠 Default AI brain</h3><div id="brain" class="msg">${brainHTML()}</div>
-  <label>Everyone uses this brain unless you give a person their own (🏢 Offices & people tab)</label>
-  <select data-k="LLM_PROVIDER">${Object.entries(PROV).map(([k,v])=>`<option value="${k}" ${(CFG.LLM_PROVIDER||"ollama")===k?"selected":""}>${PICON[k]} ${esc(v)}</option>`).join("")}</select>
-  ${f("PARALLEL","AI calls at the same time (restart to apply)","number")}</div>
-  ${Object.keys(PROV).map(provCard).join("")}
-  <div class="card"><h3>🏷️ Brand & workflow</h3>${f("BRAND_PROFILE","Brand profile (who you are, tone, offers)","area")}
-  <label><input type="checkbox" id="auto" ${CFG.AUTO_SEND==="true"?"checked":""} style="width:auto"> Auto-send replies without my approval</label>
-  <label><input type="checkbox" id="pmr" ${CFG.PM_REVIEW!=="false"?"checked":""} style="width:auto"> Max reviews finished project work and sends it back once for fixes if needed</label>
-  ${f("COFFEE_SECONDS","Coffee break after each task (seconds)","number")}${f("PROJECTS_DIR","Projects folder (the Archive)")}</div>`,
- connections:`<div class="card"><h3>✉️ Email</h3>${f("IMAP_HOST","IMAP host","text","imap.gmail.com")}${f("IMAP_USER","IMAP user")}${f("IMAP_PASS","IMAP password / app password","password")}
-  ${f("SMTP_HOST","SMTP host","text","smtp.gmail.com")}${f("SMTP_PORT","SMTP port")}${f("SMTP_USER","SMTP user")}${f("SMTP_PASS","SMTP password","password")}${f("EMAIL_POLL_SECONDS","Check inbox every (seconds)","number")}
-  <div class="row"><button class="ghost" onclick="test('email',this)">Test</button><span class="msg"></span></div></div>
-  <div class="card"><h3>💬 WhatsApp Cloud API</h3>${f("WA_PHONE_ID","Phone number ID")}${f("WA_TOKEN","Access token","password")}<div class="row"><button class="ghost" onclick="test('whatsapp',this)">Test</button><span class="msg"></span></div></div>
-  <div class="card"><h3>📸 Instagram Graph API</h3>${f("IG_USER_ID","Instagram business account ID")}${f("IG_TOKEN","Access token","password")}<div class="row"><button class="ghost" onclick="test('instagram',this)">Test</button><span class="msg"></span></div></div>
-  <div class="card"><h3>🔗 Meta webhook</h3><div class="muted">Callback URL: <code>https://&lt;your-public-host&gt;/webhook</code><br>Subscribe WhatsApp <i>messages</i>, Instagram <i>messages</i> + <i>comments</i>.</div>${f("WEBHOOK_VERIFY_TOKEN","Verify token")}</div>`,
- prompts:`<div class="card"><h3>🎭 Employee personalities</h3>${Object.keys(P).filter(k=>k!=="boss"&&!P[k].custom).map(k=>f("PROMPT_"+k,`${P[k].i} ${P[k].name} · ${P[k].role.split(" · ")[0]}`,"area")).join("")}</div>`};
- show("boss",`<div class="tabs">${Object.entries(T).map(([k,v])=>`<button class="${k===tab?"on":""}" onclick="openManager('${k}')">${v}</button>`).join("")}</div>${body[tab]}
-  ${tab!=="team"&&tab!=="office"?`<div class="row"><button onclick="save(this)">💾 Save settings</button><span class="msg" id="saved"></span></div>`:""}`);if(tab==="office")preview()}
-async function save(btn){const d={};document.querySelectorAll("#drawer [data-k]").forEach(i=>d[i.dataset.k]=i.value);if($("auto"))d.AUTO_SEND=$("auto").checked?"true":"false";if($("pmr"))d.PM_REVIEW=$("pmr").checked?"true":"false";
- await post("/api/settings",d);if($("saved"))$("saved").textContent="Saved ✓";health()}
-async function test(w,btn){await save();btn.nextElementSibling.textContent="Testing…";const r=await (await post("/api/test/"+w)).json();btn.nextElementSibling.textContent=r.msg}
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
 
 tick();health();loadProjects();setInterval(tick,1200);setInterval(health,6000);
@@ -929,4 +929,5 @@ tick();health();loadProjects();setInterval(tick,1200);setInterval(health,6000);
 
 =======
 >>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
+
 
