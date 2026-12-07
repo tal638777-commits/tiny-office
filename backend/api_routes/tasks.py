@@ -14,11 +14,16 @@ def set_app_state(state: dict):
 
 
 class TaskCreate(BaseModel):
-    agent_id: str
-    kind: str
-    title: str
-    text: str
+    # Frontend-compatible fields
+    agent: Optional[str] = None
+    agent_id: Optional[str] = None
+    text: Optional[str] = None
+    title: Optional[str] = None
+    kind: Optional[str] = None
+    project: Optional[str] = None
     project_slug: Optional[str] = None
+    new_project: Optional[str] = None
+    image_url: Optional[str] = None
     meta: Optional[Dict[str, Any]] = None
 
 
@@ -34,7 +39,18 @@ async def list_tasks(agent_id: Optional[str] = None, status: Optional[str] = Non
         tasks = [t for t in tasks if t.agent_id == agent_id]
     if status:
         from ..models.task import TaskStatus
-        tasks = [t for t in tasks if t.status.value == status]
+        # Map frontend status to backend status
+        status_map = {
+            "queued": "pending",
+            "waiting": "assigned",
+            "working": "in_progress",
+            "review": "delivered",
+            "done": "approved",
+            "rejected": "rejected",
+            "error": "failed",
+        }
+        backend_status = status_map.get(status, status)
+        tasks = [t for t in tasks if t.status.value == backend_status]
     
     # Sort by created_at descending
     tasks.sort(key=lambda t: t.created_at, reverse=True)
@@ -63,18 +79,51 @@ async def create_task(task_data: TaskCreate):
     
     from ..models.task import TaskKind, TaskStatus
     
+    # Handle frontend-compatible field names
+    agent_id = task_data.agent or task_data.agent_id
+    text = task_data.text or ""
+    title = task_data.title or text[:50] if text else "Untitled Task"
+    kind_str = task_data.kind or "routine"
+    project_slug = task_data.project or task_data.project_slug
+    
+    # Handle new project creation
+    if task_data.new_project and not project_slug:
+        import re
+        project_slug = re.sub(r'[^a-z0-9]+', '-', task_data.new_project.lower()).strip('-')
+        # Create the project
+        project_storage = app_state.get("project_storage")
+        if project_storage:
+            from ..models.project import Project
+            existing = project_storage.load_project(project_slug)
+            if not existing:
+                project = Project(
+                    slug=project_slug,
+                    name=task_data.new_project,
+                    description="",
+                    url="",
+                )
+                project_storage.save_project(project)
+    
+    # Handle image_url in meta
+    meta = task_data.meta or {}
+    if task_data.image_url:
+        meta["image_url"] = task_data.image_url
+    
     try:
-        kind = TaskKind(task_data.kind)
+        kind = TaskKind(kind_str)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid task kind")
     
+    if not agent_id:
+        raise HTTPException(status_code=400, detail="agent_id is required")
+    
     task = await agent_manager.assign_task(
-        agent_id=task_data.agent_id,
+        agent_id=agent_id,
         kind=kind,
-        title=task_data.title,
-        text=task_data.text,
-        project_slug=task_data.project_slug,
-        **(task_data.meta or {}),
+        title=title,
+        text=text,
+        project_slug=project_slug,
+        **(meta or {}),
     )
     
     if not task:

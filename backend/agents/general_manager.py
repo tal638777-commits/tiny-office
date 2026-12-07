@@ -258,23 +258,21 @@ class GeneralManager:
         if not provider:
             return []
         
+        # Get available agents dynamically
+        agents_info = []
+        for agent_id, agent in self.agent_manager.agents.items():
+            if agent_id in ("sara", "max", "boto"):
+                continue  # Skip chat-only agents
+            agents_info.append(f"- {agent.name} ({agent.role.value}): {agent.personality[:100]}...")
+        
+        agents_list = "\n".join(agents_info)
+        
         routing_prompt = f"""
         A new request came in: "{title}"
         Description: {description}
         
         Available agents:
-        - Webb (Web Developer): HTML/CSS/JS, React/Next.js, Python/FastAPI
-        - Momo (Mobile Developer): Flutter, React Native
-        - Gigi (Graphic Designer): SVG, logos, icons, UI designs
-        - Wren (Content Writer): Blogs, articles, copy, scripts
-        - Rex (SEO Specialist): Keywords, audits, meta, technical SEO
-        - Dex (Ads & Analytics): Paid ads, audiences, budgets, KPIs
-        - Vito (Video Editor): Scripts, storyboards, shot lists
-        - Sam (Marketing Strategist): Campaigns, content calendars
-        - Mira (Email Manager): Email replies, newsletters
-        - Wally (WhatsApp Support): WhatsApp replies
-        - Iggy (Instagram Creator): DMs, comments, captions
-        - Ollie (Office Boy): File organization, cleanup
+        {agents_list}
         
         Analyze the request and respond with a JSON object:
         {{

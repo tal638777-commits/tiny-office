@@ -133,6 +133,171 @@ async def get_state(since: int = 0):
     }
 
 
+# Alias endpoints for frontend compatibility
+@router.post("/api/secretary")
+async def secretary_chat(request: Request):
+    """Chat with Sara (secretary) - frontend compatibility endpoint"""
+    body = await request.json()
+    text = body.get("text", "")
+    if not text:
+        raise HTTPException(status_code=400, detail="text is required")
+    
+    agent_manager = app_state.get("agent_manager")
+    if not agent_manager:
+        raise HTTPException(status_code=503, detail="Not initialized")
+    
+    # Assign chat task to Sara
+    from ..models.task import TaskKind
+    task = await agent_manager.assign_task(
+        agent_id="sara",
+        kind=TaskKind.CHAT,
+        title="Chat with Sara",
+        text=text,
+    )
+    
+    if not task:
+        raise HTTPException(status_code=400, detail="Could not assign task to Sara")
+    
+    # Wait for task completion (simplified - in production use WebSocket)
+    # For now, return the task ID and let frontend poll
+    return {"task_id": task.id, "status": "assigned"}
+
+
+@router.post("/api/pm")
+async def pm_chat(request: Request):
+    """Chat with Max (project manager) - frontend compatibility endpoint"""
+    body = await request.json()
+    text = body.get("text", "")
+    if not text:
+        raise HTTPException(status_code=400, detail="text is required")
+    
+    agent_manager = app_state.get("agent_manager")
+    if not agent_manager:
+        raise HTTPException(status_code=503, detail="Not initialized")
+    
+    # Assign chat task to Max
+    from ..models.task import TaskKind
+    task = await agent_manager.assign_task(
+        agent_id="max",
+        kind=TaskKind.CHAT,
+        title="Chat with Max",
+        text=text,
+    )
+    
+    if not task:
+        raise HTTPException(status_code=400, detail="Could not assign task to Max")
+    
+    return {"task_id": task.id, "status": "assigned"}
+
+
+@router.post("/api/officeboy")
+async def officeboy_action(request: Request):
+    """Office boy (Ollie) actions - frontend compatibility endpoint"""
+    body = await request.json()
+    action = body.get("action", "")
+    project = body.get("project", "")
+    
+    agent_manager = app_state.get("agent_manager")
+    if not agent_manager:
+        raise HTTPException(status_code=503, detail="Not initialized")
+    
+    # Map action to task kind
+    action_map = {
+        "clean": "chore",
+        "readme": "chore",
+        "tidy": "chore",
+    }
+    kind = action_map.get(action, "chore")
+    
+    # Assign task to Ollie
+    from ..models.task import TaskKind
+    task = await agent_manager.assign_task(
+        agent_id="ollie",
+        kind=TaskKind(kind),
+        title=f"Office boy: {action}",
+        text=f"Action: {action}" + (f" for project {project}" if project else ""),
+        project_slug=project if project else None,
+    )
+    
+    if not task:
+        raise HTTPException(status_code=400, detail="Could not assign task to Ollie")
+    
+    return {"task_id": task.id, "status": "assigned", "output": f"Ollie is on it: {action}"}
+
+
+@router.get("/api/brains")
+async def get_brains():
+    """Get AI brain configurations for all agents"""
+    agent_manager = app_state.get("agent_manager")
+    settings = app_state.get("settings")
+    
+    if not agent_manager or not settings:
+        raise HTTPException(status_code=503, detail="Not initialized")
+    
+    agents = agent_manager.list_agents()
+    brains = {}
+    
+    for agent in agents:
+        provider = agent.get("ai_provider") or settings.default_provider
+        model = agent.get("ai_model") or settings.ai_providers.get(provider, {}).get("model", "")
+        brains[agent["id"]] = {
+            "provider": provider,
+            "model": model,
+            "available_models": settings.ai_providers.get(provider, {}).get("available_models", []),
+        }
+    
+    return {"brains": brains}
+
+
+@router.get("/api/offices")
+async def get_offices():
+    """Get office configurations"""
+    # Return basic office structure for frontend compatibility
+    return {
+        "offices": [
+            {"id": "gm", "name": "General Manager", "agents": ["boto"]},
+            {"id": "pm", "name": "Project Manager", "agents": ["max"]},
+            {"id": "front", "name": "Front Office", "agents": ["sara"]},
+            {"id": "mkt", "name": "Marketing", "agents": ["sam", "mira", "wally", "iggy", "wren", "rex", "dex"]},
+            {"id": "cre", "name": "Creative", "agents": ["vito", "gigi"]},
+            {"id": "dev", "name": "Development", "agents": ["momo", "webb"]},
+            {"id": "arch", "name": "Archive", "agents": ["ollie"]},
+            {"id": "lounge", "name": "Lounge", "agents": []},
+        ]
+    }
+
+
+@router.get("/api/chat/{agent_id}")
+async def chat_with_agent(agent_id: str, request: Request):
+    """Chat with any agent - frontend compatibility endpoint"""
+    body = await request.json()
+    text = body.get("text", "")
+    if not text:
+        raise HTTPException(status_code=400, detail="text is required")
+    
+    agent_manager = app_state.get("agent_manager")
+    if not agent_manager:
+        raise HTTPException(status_code=503, detail="Not initialized")
+    
+    agent = agent_manager.get_agent(agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    
+    # Assign chat task
+    from ..models.task import TaskKind
+    task = await agent_manager.assign_task(
+        agent_id=agent_id,
+        kind=TaskKind.CHAT,
+        title=f"Chat with {agent.name}",
+        text=text,
+    )
+    
+    if not task:
+        raise HTTPException(status_code=400, detail="Could not assign chat task")
+    
+    return {"task_id": task.id, "status": "assigned"}
+
+
 @router.get("/api/board")
 async def get_board():
     """Get board data for Kanban and Calendar views"""

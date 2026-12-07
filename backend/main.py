@@ -85,6 +85,12 @@ async def lifespan(app: FastAPI):
         settings.pm_review = os.getenv("PM_REVIEW", "true").lower() == "true"
         settings.coffee_seconds = int(os.getenv("COFFEE_SECONDS", "12"))
         
+        # Admin password hash from environment
+        admin_password = os.getenv("ADMIN_PASSWORD")
+        if admin_password:
+            from .auth import hash_password
+            settings.admin_password_hash = hash_password(admin_password)
+        
         storage.save("settings.json", settings.to_dict())
     
     # Initialize managers
@@ -108,6 +114,9 @@ async def lifespan(app: FastAPI):
         "collaboration_manager": collaboration_manager,
         "static_dir": str(Path(__file__).parent.parent / "static"),
     })
+    
+    # Store app_state in app.state for access in auth module
+    app.state.app_state = app_state
     
     # Set app state for routers (each module defines its own module-level set_app_state)
     from .api_routes import main as main_mod

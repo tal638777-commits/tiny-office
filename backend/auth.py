@@ -22,8 +22,16 @@ def verify_password(password: str, hashed: str) -> bool:
 
 async def require_admin(request: Request, authorization: Optional[str] = Header(None)) -> bool:
     """Require admin authentication for sensitive endpoints"""
-    from ..main import app_state
-    settings = app_state.get("settings")
+    # Import app_state from the main module to avoid circular imports
+    import sys
+    main_module = sys.modules.get('backend.main')
+    if main_module and hasattr(main_module, 'app_state'):
+        app_state = main_module.app_state
+    else:
+        # Fallback: try to get from request.app.state
+        app_state = getattr(request.app, 'state', {}).get('app_state', {})
+    
+    settings = app_state.get("settings") if app_state else None
     
     if not settings or not settings.admin_password_hash:
         # No admin password set - deny access to sensitive endpoints

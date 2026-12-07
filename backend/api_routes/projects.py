@@ -2,6 +2,8 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
+import os
+from pathlib import Path
 
 from ..auth import require_admin
 
@@ -19,6 +21,15 @@ class ProjectCreate(BaseModel):
     name: str
     description: str = ""
     url: str = ""
+
+
+def _safe_join(base: Path, path: str) -> Path:
+    """Safely join path to base, preventing directory traversal"""
+    base = base.resolve()
+    target = (base / path).resolve()
+    if not target.is_relative_to(base):
+        raise HTTPException(status_code=400, detail="Invalid path: directory traversal not allowed")
+    return target
 
 
 @router.get("/api/projects")
@@ -117,6 +128,19 @@ async def get_project_file(slug: str, path: str):
     if not project_storage:
         raise HTTPException(status_code=503, detail="Not initialized")
     
+    # Validate path to prevent directory traversal
+    project = project_storage.load_project(slug)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    # Validate path
+    if not path or ".." in path or path.startswith("/"):
+        raise HTTPException(status_code=400, detail="Invalid path")
+    
+    # Check if file exists in project
+    if path not in project.files:
+        raise HTTPException(status_code=404, detail="File not found")
+    
     content = project_storage.get_project_file(slug, path)
     if content is None:
         raise HTTPException(status_code=404, detail="File not found")
@@ -194,6 +218,10 @@ async def save_extracted_files(slug: str, admin: bool = Depends(require_admin)):
         for file_info in extraction["files"]:
             rel_path = file_info["path"]
             content = file_info["content"]
+            
+            # Validate path
+            if ".." in rel_path or rel_path.startswith("/"):
+                continue
             
             # Add to project
             from ..models.project import ProjectFile
