@@ -302,13 +302,38 @@ class AgentManager:
         if not task.project_slug or not task.output:
             return
         
-        # This will be called from the API layer which has access to project storage
-        # For now, we emit an event that the API can handle
-        await self._emit_event("files_extracted", {
-            "task_id": task.id,
-            "project_slug": task.project_slug,
-            "output": task.output,
-        })
+        # Parse FILE blocks from output
+        import re
+        file_pattern = r'### FILE: (.+?)\n```[\w]*\n(.*?)\n```'
+        matches = re.findall(file_pattern, task.output, re.DOTALL)
+        
+        if not matches:
+            return
+        
+        extracted_files = []
+        for rel_path, content in matches:
+            rel_path = rel_path.strip()
+            content = content.strip()
+            if rel_path and content:
+                extracted_files.append({
+                    "path": rel_path,
+                    "content": content,
+                })
+        
+        if extracted_files:
+            task.meta["extracted_files"] = extracted_files
+            # Emit event for API layer to handle actual file saving
+            await self._emit_event("files_extracted", {
+                "task_id": task.id,
+                "project_slug": task.project_slug,
+                "files": extracted_files,
+            })
+            # Also add to pending extractions for API processing
+            try:
+                from ..api_routes.projects import add_file_extraction
+                add_file_extraction(task.id, task.project_slug, extracted_files)
+            except ImportError:
+                pass  # API routes not available in test context
     
     async def _get_agent_provider(self, agent: Agent):
         """Get configured AI provider for an agent"""
