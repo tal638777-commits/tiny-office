@@ -1,16 +1,37 @@
-# Core
+# TinyOffice Production Requirements
+# Core Framework
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
+
+# HTTP Client
 httpx==0.28.1
+
+# Data Validation
 pydantic==2.9.2
 pydantic-settings==2.5.2
+
+# Environment
 python-dotenv==1.0.1
+
+# AI Providers
 anthropic>=0.125
 openai>=1.50.0
+
+# Form Handling
 python-multipart==0.0.9
+
+# Templates
 jinja2==3.1.4
+
+# Async File Operations
 aiofiles==24.1.0
+
+# Email
 aiosmtplib==3.0.1
 
-# Optional: for Cloudflare deployment (optional)
-# workers==0.1
+# Security (for password hashing)
+bcrypt==4.2.0
+
+# Password hashing is needed for ADMIN_PASSWORD_HASH generation
+# If using passlib instead:
+# passlib[bcrypt]==1.7.4

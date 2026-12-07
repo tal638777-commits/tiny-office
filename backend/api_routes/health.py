@@ -1,4 +1,4 @@
-"""Health check API routes"""
+"""Health check API routes - Optimized for production"""
 from fastapi import APIRouter
 from typing import Dict, Any
 from datetime import datetime
@@ -15,7 +15,7 @@ def set_app_state(state: dict):
 
 @router.get("/api/health")
 async def health():
-    """Health check endpoint"""
+    """Health check endpoint - Fast, no external calls"""
     agent_manager = app_state.get("agent_manager")
     general_manager = app_state.get("general_manager")
     project_storage = app_state.get("project_storage")
@@ -26,22 +26,14 @@ async def health():
         "project_storage": project_storage is not None,
     }
     
-    # Check AI providers
+    # Quick AI provider availability check (config only, no connection test)
     settings = app_state.get("settings")
     if settings:
         for name, config in settings.ai_providers.items():
             if config.enabled:
-                from ..ai_providers.factory import AIProviderFactory
-                try:
-                    provider = AIProviderFactory.create(
-                        name,
-                        api_key=config.api_key,
-                        base_url=config.base_url,
-                        model=config.model,
-                    )
-                    checks[f"provider_{name}"] = await provider.test_connection()
-                except Exception:
-                    checks[f"provider_{name}"] = False
+                # Only check if provider is configured (has key or is ollama)
+                has_key = bool(config.api_key) or name == "ollama"
+                checks[f"provider_{name}_configured"] = has_key
     
     all_healthy = all(checks.values())
     
@@ -86,4 +78,32 @@ async def detailed_health():
                 for name, config in (settings.ai_providers.items() if settings else [])
             },
         },
+    }
+
+
+@router.get("/api/health/ready")
+async def readiness():
+    """Kubernetes-style readiness probe - checks if app can serve traffic"""
+    agent_manager = app_state.get("agent_manager")
+    general_manager = app_state.get("general_manager")
+    
+    # App is ready if managers are initialized and running
+    ready = (
+        agent_manager is not None and
+        general_manager is not None and
+        general_manager._running
+    )
+    
+    return {
+        "ready": ready,
+        "timestamp": datetime.now().isoformat(),
+    }
+
+
+@router.get("/api/health/live")
+async def liveness():
+    """Kubernetes-style liveness probe - checks if app is alive"""
+    return {
+        "alive": True,
+        "timestamp": datetime.now().isoformat(),
     }

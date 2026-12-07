@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 
 from .models.settings import Settings
@@ -58,7 +59,6 @@ async def lifespan(app: FastAPI):
         
         # Ollama
         if os.getenv("OLLAMA_URL"):
-            settings.ai_providers["ollama"] = settings.ai_providers.get("ollama", type("", (), {})())
             from .models.settings import AIProviderConfig
             settings.ai_providers["ollama"] = AIProviderConfig(
                 provider="ollama",
@@ -109,7 +109,7 @@ async def lifespan(app: FastAPI):
         "static_dir": str(Path(__file__).parent.parent / "static"),
     })
     
-    # Set app state for routers (each module defines its own module-level set_app_state)
+    # Set app state for routers
     from .api_routes import main as main_mod
     from .api_routes import agents as agents_mod
     from .api_routes import tasks as tasks_mod
@@ -144,43 +144,20 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     
-    # CORS middleware
+    # CORS middleware - restrict to known origins in production
+    allowed_origins = os.getenv("ALLOWED_ORIGINS", "*").split(",")
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=allowed_origins if allowed_origins != ["*"] else ["*"],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
     
-    # Include routers
-    app.include_router(main_router)
-    app.include_router(agents_router)
-    app.include_router(tasks_router)
-    app.include_router(projects_router)
-    app.include_router(settings_router)
-    app.include_router(health_router)
-    
-    return app
-
-
-def create_app() -> FastAPI:
-    """Create and configure the FastAPI application"""
-    app = FastAPI(
-        title="Tiny Office",
-        description="A multi-agent AI virtual office",
-        version="2.0.0",
-        lifespan=lifespan,
-    )
-    
-    # CORS middleware
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # Serve static files (frontend)
+    static_dir = Path(__file__).parent.parent / "static"
+    if static_dir.exists():
+        app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
     
     # Include routers
     app.include_router(main_router)
@@ -209,6 +186,8 @@ except ImportError:
     # Fallback for local development
     pass
 
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

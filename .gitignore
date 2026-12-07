@@ -1,3 +1,5 @@
+# TinyOffice .gitignore
+
 # secrets + runtime data (never commit)
 .env
 settings.json
@@ -9,21 +11,53 @@ projects/
 .venv/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 
-# demo-video tooling (node_modules, renders, captures)
+# demo-video tooling
 video/
 
 # os
 .DS_Store
-<<<<<<< HEAD
-=======
-.venv_test/
-__pycache__/
-*.pyc
-projects/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Testing
+.pytest_cache/
+.coverage
+.tox/
+.mypy_cache/
+
+# Build artifacts
+*.egg-info/
+dist/
+build/
+
+# Docker
+.dockerignore
+
+# Logs
+*.log
+logs/
+
+# Backups
 backups/
-data.json
-settings.json
+*.backup
+
+# Node (if any)
 node_modules/
+package-lock.json
+yarn.lock
+
+# Wrangler/Cloudflare
 .wrangler/
->>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
+
+# Video/Media
+video/
+*.mp4
+*.mov
+*.avi
