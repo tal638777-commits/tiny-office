@@ -1,6 +1,4 @@
 # TinyOffice Render Deployment Configuration
-# This file configures the Render Web Service for the backend API
-
 services:
   - type: web
     name: tiny-office-api
@@ -8,21 +6,10 @@ services:
     repo: https://github.com/tal638777-commits/tiny-office
     branch: main
     dockerfilePath: ./Dockerfile
-    
-    # Build configuration
-    buildCommand: ""  # Uses Dockerfile
-    
-    # Start command - uses uvicorn with PORT from Render
-    startCommand: "uvicorn backend.main:app --host 0.0.0.0 --port $PORT"
-    
-    # Health check endpoint
+    buildCommand: ""
+    startCommand: "sh -c \"uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}\""
     healthCheckPath: /api/health
-    
-    # Auto-deploy on push to main
     autoDeploy: true
-    
-    # Environment variables (set in Render Dashboard > Environment)
-    # These are the required variables - set them in Render Dashboard
     envVars:
       - key: LLM_PROVIDER
         value: openai
@@ -47,27 +34,4 @@ services:
       - key: SESSION_TIMEOUT_HOURS
         value: "24"
       - key: ALLOWED_ORIGINS
-        value: "https://tiny-office-11q.pages.dev,http://localhost:3000,http://localhost:8000"
-    
-    # Secret variables - MUST be set in Render Dashboard (not in this file)
-    # OPENAI_API_KEY
-    # ANTHROPIC_API_KEY
-    # GEMINI_API_KEY
-    # DEEPSEEK_API_KEY
-    # QWEN_API_KEY
-    # NVIDIA_API_KEY
-    # SOVEREIGN_API_KEY
-    # OLLAMA_API_KEY
-    # OLLAMA_URL
-    # SECRET_KEY
-    # ADMIN_PASSWORD_HASH
-    # IMAP_HOST, IMAP_USER, IMAP_PASS
-    # SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
-    # WEBHOOK_VERIFY_TOKEN, WA_TOKEN, WA_PHONE_ID, IG_TOKEN, IG_USER_ID
-
-# Optional: PostgreSQL database if needed in future
-# databases:
-#   - name: tiny-office-db
-#     databaseName: tiny_office
-#     user: tiny_office_user
-#     plan: free
+        value: "*"

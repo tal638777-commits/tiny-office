@@ -1,62 +1,36 @@
 # TinyOffice .gitignore
-
-# secrets + runtime data (never commit)
 .env
 settings.json
 data.json
 team.json
 projects/
-
-# python
 .venv/
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
-
-# demo-video tooling
 video/
-
-# os
 .DS_Store
-
-# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# Testing
 .pytest_cache/
 .coverage
 .tox/
 .mypy_cache/
-
-# Build artifacts
 *.egg-info/
 dist/
 build/
-
-# Docker
 .dockerignore
-
-# Logs
 *.log
 logs/
-
-# Backups
 backups/
 *.backup
-
-# Node (if any)
 node_modules/
 package-lock.json
 yarn.lock
-
-# Wrangler/Cloudflare
 .wrangler/
-
-# Video/Media
 video/
 *.mp4
 *.mov
