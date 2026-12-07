@@ -1,177 +1,54 @@
-# TinyOffice Deployment Guide
+# Render deployment
 
-## ✅ Current Status
-- ✅ Frontend deployed on Cloudflare Pages: https://tiny-office-11q.pages.dev/
-- ❌ Backend API needs deployment to Railway/Render
+This repository contains two applications and the Render Blueprint deploys them as separate services so their runtimes and existing features remain isolated.
 
-## 🚀 Quick Deploy to Railway (Recommended)
+## ⚠️ Required environment variables (set before first deploy)
 
-### 1. Prerequisites
-```bash
-# Install Railway CLI
-npm install -g @railway/cli
+Set these in the **Render Dashboard → Environment page** for each service. Do not commit them to Git.
 
-# Login to Railway
-railway login
-```
+### tiny-office-ai (Python/FastAPI)
 
-### 2. Prepare the project
-```bash
-cd /workspace/tiny-office-dev/dev-copy
-# Files already prepared:
-# - Dockerfile.api
-# - requirements.txt
-# - railway.json
-# - .env.example
-```
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `APP_USERNAME` | Yes | HTTP Basic auth username for the office UI and API |
+| `APP_PASSWORD` | Yes | HTTP Basic auth password (min 12 chars, no colons) |
+| `APP_SECRET_KEY` | Yes | Key to encrypt provider API keys entered in Settings UI. Generate with `python -c "import secrets; print(secrets.token_urlsafe(48))"` (min 32 chars). Keep it stable — changing it makes previously encrypted UI-stored keys unreadable. |
+| `NVIDIA_API_KEY` | Optional | Render-managed key for NVIDIA NIM provider |
+| `GEMINI_API_KEY` | Optional | Render-managed key for Google Gemini provider |
+| `SOVEREIGN_API_KEY` | Optional | Render-managed key for SovereignEG provider |
+| `DATA_DIR` | Optional | Defaults to `.`. Render Free filesystems are ephemeral; attach a persistent disk and set `DATA_DIR=/var/data` if encrypted UI keys, tasks, projects, and settings must survive deploys/restarts. |
+| `WEBHOOK_VERIFY_TOKEN` | Optional | Required for Meta webhooks |
+| `META_APP_SECRET` | Optional | Required for Meta webhook signature verification |
 
-### 3. Deploy to Railway
-```bash
-# Login to Railway
-railway login
+### virtual-office-clean (Node.js/Express)
 
-# Create project (first time only)
-railway init --name tiny-office-api
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `JWT_SECRET` | Yes | Session token signing key. **Must be stable across deploys** — otherwise all user sessions are invalidated on every restart. Generate with `openssl rand -hex 48`. |
+| `TURSO_DATABASE_URL` | Optional | Turso/libSQL database URL for durable state (recommended over local SQLite) |
+| `TURSO_AUTH_TOKEN` | Optional | Auth token for Turso database |
+| `ALLOWED_ORIGINS` | Optional | Comma-separated list of allowed CORS origins. Add your exact deployed frontend origins. Do not use a wildcard. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` / `GOOGLE_DRIVE_FOLDER_ID` | Optional | Google Drive integration for file uploads |
 
-# Set environment variables in Railway dashboard or CLI
-railway variables set LLM_PROVIDER=openai
-railway variables set OPENAI_API_KEY=your_key_here
-railway variables set ANTHROPIC_API_KEY=your_key_here
-railway variables set GEMINI_API_KEY=your_key_here
-# ... add other keys
+---
 
-# Deploy
-railway up
-```
+## 1. Tiny Office AI (FastAPI)
 
-### 3. Or use Docker directly
-```bash
-# Build and test locally
-docker build -f Dockerfile.api -t tiny-office-api .
-docker run -p 8000:8000 --env-file .env tiny-office-api
-```
+- Runtime: Python 3.12
+- Build: `pip install --upgrade pip && pip install -r requirements.txt`
+- Start: `uvicorn app:app --host 0.0.0.0 --port $PORT`
+- Health check: `/api/healthz`
+- Providers: NVIDIA NIM, Google Gemini, and SovereignEG only.
 
-## 🌐 Current Deployed URLs
+Model names are deliberately not hard-coded. Open **AI brains**, enter the provider key, click **Load models**, and select the model yourself.
 
-| Component | Platform | URL |
-|-----------|----------|-----|
-| **Frontend (Three.js)** | Cloudflare Pages | https://tiny-office-11q.pages.dev/ |
-| **API (to be deployed)** | Railway/Render | https://your-api.railway.app |
+## 2. Virtual Office (Node.js + React + Socket.IO)
 
-## 🔧 Required Environment Variables
+The `virtual-office-clean` service remains separate and uses the existing `server-only.js` entry point. Set `JWT_SECRET`, `ALLOWED_ORIGINS`, and Turso credentials in Render. Add the exact deployed frontend origins to `ALLOWED_ORIGINS`; do not use a wildcard.
 
-Set these in Railway Dashboard > Variables:
+## 3. Important operational notes
 
-| Variable | Required | Example |
-|----------|----------|---------|
-| `LLM_PROVIDER` | Yes | `openai` |
-| `OPENAI_API_KEY` | If using OpenAI | `sk-...` |
-| `ANTHROPIC_API_KEY` | If using Claude | `sk-ant-...` |
-| `GEMINI_API_KEY` | If using Gemini | `AIza...` |
-| `DEEPSEEK_API_KEY` | If using DeepSeek | `sk-...` |
-| `QWEN_API_KEY` | If using Qwen | `sk-...` |
-| `NVIDIA_API_KEY` | If using NVIDIA NIM | `nvapi-...` |
-| `SOVEREIGN_API_KEY` | Optional (free) | Get from backend.sovereigneg.com |
-| `OLLAMA_URL` | If using Ollama | `http://host.docker.internal:11434` |
-| `LLM_PROVIDER` | Yes | `openai` |
-| `PARALLEL` | Optional | `3` |
-| `BRAND_PROFILE` | Optional | `We are a friendly company...` |
-| `AUTO_SEND` | Optional | `false` |
-| `PM_REVIEW` | Optional | `true` |
-| `COFFEE_SECONDS` | Optional | `12` |
-| `SECRET_KEY` | Yes | Generate with: `openssl rand -hex 32` |
-| `ADMIN_PASSWORD_HASH` | Yes | Generate with bcrypt |
-
-## 🚀 Quick Deploy Commands
-
-```bash
-# 1. Go to project directory
-cd /workspace/tiny-office-dev/dev-copy
-
-# 2. Build and test locally
-docker build -f Dockerfile.api -t tiny-office-api .
-docker run -p 8000:8000 --env-file .env tiny-office-api
-
-# 2. Deploy to Railway
-railway login
-railway init --name tiny-office-api
-railway up
-
-# 3. Set secrets in Railway dashboard or CLI
-railway variables set OPENAI_API_KEY=sk-...
-railway variables set ANTHROPIC_API_KEY=sk-ant-...
-# ... add other keys
-
-# 4. Deploy
-railway up --detach
-```
-
-## 🔗 Expected URLs After Deployment
-
-| Component | URL |
-|-----------|-----|
-| Frontend | `https://tiny-office-11q.pages.dev/` |
-| API | `https://tiny-office-api.up.railway.app` |
-| API Health | `https://tiny-office-api.up.railway.app/api/health` |
-| API Docs | `https://tiny-office-api.up.railway.app/docs` |
-
-## 🔗 Frontend Configuration
-
-Update `static/index.html` or frontend config:
-```javascript
-// Change from localhost to production API
-const API_BASE = 'https://tiny-office-api.up.railway.app/api';
-// or for custom domain
-// const API_BASE = 'https://api.yourdomain.com/api'
-```
-
-## 🔧 Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| `ModuleNotFoundError: fastapi` | Ensure `requirements.txt` has all deps, rebuild |
-| `ModuleNotFoundError: anthropic` | Add `anthropic>=0.125` to requirements.txt |
-| `ModuleNotFoundError: fastapi` | Ensure `fastapi==0.115.6` in requirements.txt |
-| Database errors | Run migrations: `railway run python -m alembic upgrade head` |
-| CORS errors | Check CORS origins in `backend/main.py` |
-| Health check fails | Ensure `/api/health` returns 200 |
-
-## 📱 Testing Endpoints
-
-```bash
-# Health check
-curl https://your-api.railway.app/api/health
-
-# List agents
-curl https://your-api.railway.app/api/agents
-
-# Create task
-curl -X POST https://your-api.railway.app/api/tasks \
-  -H "Content-Type: application/json" \
-  -d '{"agent_id": "webb", "kind": "routine", "title": "Test", "text": "Test task"}'
-
-# Health check
-curl https://your-api.railway.app/api/health/detailed
-```
-
-## 📱 Frontend Integration
-
-Update your frontend (static/index.html or JS) to use the production API:
-
-```javascript
-// Before (local)
-const API_BASE = 'http://localhost:8000/api';
-
-// After deployment
-const API_BASE = 'https://tiny-office-api.up.railway.app/api';
-// or your custom domain
-// const API_BASE = 'https://api.yourdomain.com/api';
-```
-
-## 📞 Support
-
-- Railway Docs: https://docs.railway.app
-- Cloudflare Pages: https://developers.cloudflare.com/pages/
-- FastAPI Docs: https://fastapi.tiangolo.com/
-- Hono (for Workers): https://hono.dev/
-EOF
+- Never commit `.env`, API keys, or tokens. Set secrets in Render's Environment page.
+- The two services are independent. The Tiny Office AI service does not implicitly share the Node Virtual Office database or sessions; deploy both only if you need both application surfaces.
+- Render Free instances may spin down and have ephemeral storage. Tiny Office JSON state is not durable across deploys/restarts unless you attach a persistent disk and set `DATA_DIR=/var/data`. Virtual Office should use Turso (`TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`) instead of its local SQLite fallback for durable state.
+- Rotate any API credentials that were previously pasted into chat, logs, or source files.
