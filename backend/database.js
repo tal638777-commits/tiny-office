@@ -278,9 +278,9 @@ function initDb() {
     // 1. Close sessions of dead servers (where no heartbeat has been sent for 90 seconds).
     // Also close legacy sessions with NULL server_id on startup.
     db.run(`
-      UPDATE sessions 
-      SET ended_at = started_at 
-      WHERE ended_at IS NULL 
+      UPDATE sessions
+      SET ended_at = started_at
+      WHERE ended_at IS NULL
         AND (server_id IS NULL OR server_id IN (
           SELECT id FROM servers WHERE datetime(last_heartbeat) < datetime('now', '-90 seconds')
         ))
@@ -292,33 +292,16 @@ function initDb() {
     // 3. Precisely transition users to offline ONLY if they have no other open sessions.
     // Actually-connected clients stay online, avoiding split-brain presence issues.
     db.run(`
-      UPDATE users 
-      SET status = 'offline' 
+      UPDATE users
+      SET status = 'offline'
       WHERE id NOT IN (
         SELECT DISTINCT user_id FROM sessions WHERE ended_at IS NULL
       )
     `);
 
-    // Seed default users if empty
-    db.get("SELECT COUNT(*) AS count FROM users", (err, row) => {
-      if (err || !row) {
-        console.error('[db] Could not check for existing users; skipping seed:', err && err.message);
-        return;
-      }
-      if (row.count === 0) {
-        console.log("Seeding default users...");
-        const users = [
-          { username: 'Arjun', project: 'Cricket Coach AI', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Arjun' },
-          { username: 'Aviral', project: 'Business Planning', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Aviral' },
-          { username: 'Pradhuman', project: 'MCP Research', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Pradhuman' }
-        ];
-
-        users.forEach(async (u) => {
-          const hash = await bcrypt.hash('password123', 10);
-          db.run("INSERT INTO users (username, password_hash, avatar, role, current_project) VALUES (?, ?, ?, ?, ?)", [u.username, hash, u.avatar, 'member', u.project]);
-        });
-      }
-    });
+    // No default users are seeded. The first registered user becomes the admin.
+    // To promote an existing user, set ADMIN_USERNAME in the environment.
+    // See /api/auth/register (to be implemented) for user creation.
 
     // Optionally promote a user to admin (configures API keys in-app).
     // Set ADMIN_USERNAME in the environment to choose who. No one is admin
