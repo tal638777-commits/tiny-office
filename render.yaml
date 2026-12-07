@@ -1,8 +1,49 @@
-# Render Blueprint for the Virtual Office cloud backend and Team Hearth frontend.
-# Render supplies PORT automatically; do not define it as a runtime variable.
-# Set ALLOWED_ORIGINS to:
-# http://localhost:3000,https://virtual-office-clean.onrender.com
+# Render Blueprint: deploy both existing applications without merging their runtimes.
+# IMPORTANT: The following envVars are REQUIRED for production security.
+# - APP_USERNAME / APP_PASSWORD: HTTP Basic auth for Tiny Office AI UI and API.
+# - APP_SECRET_KEY: required to encrypt provider API keys entered in Settings UI.
+# - JWT_SECRET: required for Virtual Office session tokens (must be stable across deploys).
+# Set these in the Render Dashboard → Environment page for each service.
 services:
+  # Tiny Office AI (FastAPI + static office UI + NVIDIA/Gemini/SovereignEG).
+  - type: web
+    name: tiny-office-ai
+    runtime: python
+    plan: free
+    branch: main
+    autoDeploy: true
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && python -m compileall -q app.py backend
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_USERNAME
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: APP_SECRET_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: NVIDIA_MODEL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: SOVEREIGN_API_KEY
+        sync: false
+      - key: SOVEREIGN_MODEL
+        sync: false
+      - key: WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: DATA_DIR
+        value: "."
+
+  # Virtual Office (Node/Express + Socket.IO + React/Vite). Kept as a separate service.
   - type: web
     name: virtual-office-clean
     runtime: node
@@ -16,8 +57,6 @@ services:
       - key: NODE_VERSION
         value: "20"
       - key: JWT_SECRET
-        sync: false
-      - key: ADMIN_USERNAME
         sync: false
       - key: TURSO_DATABASE_URL
         sync: false
