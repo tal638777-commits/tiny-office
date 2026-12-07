@@ -52,14 +52,12 @@ async def lifespan(app: FastAPI):
         settings = Settings.from_dict(settings_data)
     else:
         settings = Settings()
-        # Load from environment
+        # Load from environment - environment variables are authoritative for secrets
         settings.default_provider = os.getenv("LLM_PROVIDER", "ollama")
         settings.parallel_calls = int(os.getenv("PARALLEL", "3"))
 
         # Ollama
         if os.getenv("OLLAMA_URL"):
-            settings.ai_providers["ollama"] = settings.ai_providers.get("ollama", type("", (), {})())
-            from .models.settings import AIProviderConfig
             settings.ai_providers["ollama"] = AIProviderConfig(
                 provider="ollama",
                 api_key=os.getenv("OLLAMA_API_KEY", ""),
@@ -71,7 +69,6 @@ async def lifespan(app: FastAPI):
         for provider in ["openai", "anthropic", "gemini", "deepseek", "qwen", "nvidia", "sovereign"]:
             api_key = os.getenv(f"{provider.upper()}_API_KEY")
             if api_key:
-                from .models.settings import AIProviderConfig
                 settings.ai_providers[provider] = AIProviderConfig(
                     provider=provider,
                     api_key=api_key,
@@ -85,7 +82,8 @@ async def lifespan(app: FastAPI):
         settings.pm_review = os.getenv("PM_REVIEW", "true").lower() == "true"
         settings.coffee_seconds = int(os.getenv("COFFEE_SECONDS", "12"))
 
-        storage.save("settings.json", settings.to_dict())
+        # Save settings WITHOUT secrets to file - secrets come from environment variables
+        storage.save("settings.json", settings.to_persisted_dict())
 
     # Initialize managers
     agent_manager = AgentManager(storage, settings)
