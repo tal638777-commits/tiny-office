@@ -1,10 +1,3 @@
-<<<<<<< HEAD
-fastapi==0.115.6
-uvicorn==0.34.0
-httpx==0.28.1
-python-dotenv==1.0.1
-anthropic>=0.125
-=======
 # Core
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
@@ -21,4 +14,3 @@ aiosmtplib==3.0.1
 
 # Optional: for Cloudflare deployment (optional)
 # workers==0.1
->>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
