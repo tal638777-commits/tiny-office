@@ -15,3 +15,15 @@ video/
 
 # os
 .DS_Store
+<<<<<<< HEAD
+=======
+.venv_test/
+__pycache__/
+*.pyc
+projects/
+backups/
+data.json
+settings.json
+node_modules/
+.wrangler/
+>>>>>>> 9868f3507c94bcbf3e0c029f19a925bc004a46a2
