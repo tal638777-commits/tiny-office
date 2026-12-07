@@ -1,7 +1,62 @@
 """Ollama AI Provider"""
 import httpx
 from typing import List, Optional, Dict, Any
+from urllib.parse import urlparse
+import ipaddress
 from .base import AIProvider, AIResponse
+
+
+# SSRF Protection: Blocked IP ranges (private, loopback, link-local, metadata)
+_BLOCKED_NETWORKS = [
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("169.254.0.0/16"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fe80::/10"),
+    ipaddress.ip_network("fc00::/7"),
+]
+
+
+def _is_safe_url(url: str) -> bool:
+    """Check if URL is safe from SSRF attacks"""
+    try:
+        parsed = urlparse(url)
+        hostname = parsed.hostname
+        
+        if not hostname:
+            return False
+        
+        # Allow localhost for local development
+        if hostname in ("localhost", "127.0.0.1", "::1"):
+            return True
+        
+        # Try to resolve IP
+        import socket
+        try:
+            ip = ipaddress.ip_address(socket.gethostbyname(hostname))
+            for network in _BLOCKED_NETWORKS:
+                if ip in network:
+                    return False
+        except Exception:
+            # If resolution fails, be cautious but allow (might be external DNS)
+            pass
+        
+        # Block known metadata endpoints
+        metadata_hosts = [
+            "metadata.google.internal",
+            "metadata.azure.com",
+            "169.254.169.254",
+            "metadata",
+            "kubernetes.default.svc",
+        ]
+        if hostname in metadata_hosts:
+            return False
+        
+        return True
+    except Exception:
+        return False
 
 
 class OllamaProvider(AIProvider):
@@ -11,6 +66,11 @@ class OllamaProvider(AIProvider):
     
     def __init__(self, api_key: str = "", base_url: str = "http://localhost:11434", model: str = "llama3.1:8b", **kwargs):
         super().__init__(api_key, base_url, model, **kwargs)
+        
+        # SSRF Protection: Validate base_url
+        if not _is_safe_url(base_url):
+            raise ValueError(f"Ollama base_url failed SSRF validation: {base_url}")
+        
         self.base_url = base_url.rstrip("/")
         self.headers = {}
         if api_key:

@@ -1,4 +1,4 @@
-"""Tiny Office - Main Application Entry Point for Cloudflare Workers"""
+"""Tiny Office - Main Application Entry Point for Render Deployment"""
 import os
 import logging
 from contextlib import asynccontextmanager
@@ -144,13 +144,18 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     
-    # CORS middleware
+    # CORS middleware - restrict origins for security
+    allowed_origins = os.getenv("ALLOWED_ORIGINS", "").split(",")
+    if not allowed_origins or allowed_origins == [""]:
+        # Default to allowing only same-origin and localhost for development
+        allowed_origins = ["http://localhost:3000", "http://localhost:8000", "http://127.0.0.1:3000", "http://127.0.0.1:8000"]
+    
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=allowed_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept"],
     )
     
     # Include routers
@@ -165,30 +170,6 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
-
-# Export for Cloudflare Workers (optional dependency)
-def _setup_cloudflare_export():
-    """Setup Cloudflare Workers export if workers package is available"""
-    try:
-        from workers.asgi import entrypoint
-        worker = entrypoint(app)
-        return {
-            "fetch": worker.fetch,
-            "scheduled": worker.scheduled,
-            "queue": worker.queue,
-        }
-    except ImportError:
-        # workers package not available - local development mode
-        return None
-    except SyntaxError as e:
-        # workers package has Python 2 syntax - incompatible with Python 3
-        logger.warning(f"Cloudflare Workers package has syntax error (Python 2 syntax): {e}")
-        return None
-
-# Attempt to setup Cloudflare export
-_cloudflare_export = _setup_cloudflare_export()
-if _cloudflare_export:
-    export = _cloudflare_export
 
 if __name__ == "__main__":
     import uvicorn
