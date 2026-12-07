@@ -15,7 +15,7 @@ from .storage.backup_manager import BackupManager
 from .agents.manager import AgentManager
 from .agents.general_manager import GeneralManager
 from .agents.collaboration import CollaborationManager
-from .api_routes import main_router, agents_router, tasks_router, projects_router, settings_router, health_router
+from .api_routes import main_router, agents_router, tasks_router, projects_router, settings_router, health_router, auth_router
 
 # Load environment variables
 load_dotenv()
@@ -35,17 +35,17 @@ app_state = {}
 async def lifespan(app: FastAPI):
     """Application lifespan manager"""
     logger.info("Starting Tiny Office...")
-    
+
     # Initialize base paths
     base_path = Path(os.path.dirname(os.path.abspath(__file__))).parent
     projects_dir = base_path / "projects"
     projects_dir.mkdir(exist_ok=True)
-    
+
     # Initialize storage
     storage = JSONStorage(base_path, backup_dir=base_path / "backups")
     project_storage = ProjectStorage(str(projects_dir), storage)
     backup_manager = BackupManager(str(base_path), str(base_path / "backups"))
-    
+
     # Load or create settings
     settings_data = storage.load("settings.json")
     if settings_data:
@@ -55,7 +55,7 @@ async def lifespan(app: FastAPI):
         # Load from environment
         settings.default_provider = os.getenv("LLM_PROVIDER", "ollama")
         settings.parallel_calls = int(os.getenv("PARALLEL", "3"))
-        
+
         # Ollama
         if os.getenv("OLLAMA_URL"):
             settings.ai_providers["ollama"] = settings.ai_providers.get("ollama", type("", (), {})())
@@ -66,7 +66,7 @@ async def lifespan(app: FastAPI):
                 base_url=os.getenv("OLLAMA_URL", "http://localhost:11434"),
                 model=os.getenv("OLLAMA_MODEL", "llama3.1:8b"),
             )
-        
+
         # Other providers
         for provider in ["openai", "anthropic", "gemini", "deepseek", "qwen", "nvidia", "sovereign"]:
             api_key = os.getenv(f"{provider.upper()}_API_KEY")
@@ -78,25 +78,25 @@ async def lifespan(app: FastAPI):
                     base_url=os.getenv(f"{provider.upper()}_BASE_URL", ""),
                     model=os.getenv(f"{provider.upper()}_MODEL", ""),
                 )
-        
+
         settings.projects_dir = os.getenv("PROJECTS_DIR", "./projects")
         settings.brand_profile = os.getenv("BRAND_PROFILE", settings.brand_profile)
         settings.auto_send = os.getenv("AUTO_SEND", "false").lower() == "true"
         settings.pm_review = os.getenv("PM_REVIEW", "true").lower() == "true"
         settings.coffee_seconds = int(os.getenv("COFFEE_SECONDS", "12"))
-        
+
         storage.save("settings.json", settings.to_dict())
-    
+
     # Initialize managers
     agent_manager = AgentManager(storage, settings)
     await agent_manager.initialize()
-    
+
     general_manager = GeneralManager(agent_manager, settings, project_storage)
     await general_manager.start()
-    
+
     collaboration_manager = CollaborationManager(agent_manager, settings)
     await collaboration_manager.start()
-    
+
     # Store in app state
     app_state.update({
         "storage": storage,
@@ -108,7 +108,7 @@ async def lifespan(app: FastAPI):
         "collaboration_manager": collaboration_manager,
         "static_dir": str(Path(__file__).parent.parent / "static"),
     })
-    
+
     # Set app state for routers (each module defines its own module-level set_app_state)
     from .api_routes import main as main_mod
     from .api_routes import agents as agents_mod
@@ -116,17 +116,19 @@ async def lifespan(app: FastAPI):
     from .api_routes import projects as projects_mod
     from .api_routes import settings as settings_mod
     from .api_routes import health as health_mod
+    from .api_routes import auth as auth_mod
     main_mod.set_app_state(app_state)
     agents_mod.set_app_state(app_state)
     tasks_mod.set_app_state(app_state)
     projects_mod.set_app_state(app_state)
     settings_mod.set_app_state(app_state)
     health_mod.set_app_state(app_state)
-    
+    auth_mod.set_app_state(app_state)
+
     logger.info("Tiny Office started successfully")
-    
+
     yield
-    
+
     # Shutdown
     logger.info("Shutting down Tiny Office...")
     await collaboration_manager.stop()
@@ -143,13 +145,13 @@ def create_app() -> FastAPI:
         version="2.0.0",
         lifespan=lifespan,
     )
-    
+
     # CORS middleware - restrict origins for security
     allowed_origins = os.getenv("ALLOWED_ORIGINS", "").split(",")
     if not allowed_origins or allowed_origins == [""]:
         # Default to allowing only same-origin and localhost for development
         allowed_origins = ["http://localhost:3000", "http://localhost:8000", "http://127.0.0.1:3000", "http://127.0.0.1:8000"]
-    
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
@@ -157,7 +159,7 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "Accept"],
     )
-    
+
     # Include routers
     app.include_router(main_router)
     app.include_router(agents_router)
@@ -165,7 +167,8 @@ def create_app() -> FastAPI:
     app.include_router(projects_router)
     app.include_router(settings_router)
     app.include_router(health_router)
-    
+    app.include_router(auth_router)
+
     return app
 
 
