@@ -1,0 +1,71 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# CI/CD
+.github/
+.gitlab/
+
+# Documentation
+*.md
+docs/
+
+# Tests
+test_*.py
+*_test.py
+
+# Data files (will be created at runtime)
+data.json
+settings.json
+projects/
+backups/
+
+# Worker/Cloudflare (removed)
+worker.py
+worker-api/
+functions/
+Dockerfile.api
+railway.json
+wrangler.toml
+
+# Misc
+*.tmp
+*.temp
+.cache/
