@@ -7,6 +7,8 @@ from .anthropic import AnthropicProvider
 from .gemini import GeminiProvider
 from .deepseek import DeepSeekProvider
 from .qwen import QwenProvider
+from .nvidia import NvidiaProvider
+from .sovereign import SovereignProvider
 
 
 PROVIDER_REGISTRY: Dict[str, Type[AIProvider]] = {
@@ -16,6 +18,8 @@ PROVIDER_REGISTRY: Dict[str, Type[AIProvider]] = {
     "gemini": GeminiProvider,
     "deepseek": DeepSeekProvider,
     "qwen": QwenProvider,
+    "nvidia": NvidiaProvider,
+    "sovereign": SovereignProvider,
 }
 
 
