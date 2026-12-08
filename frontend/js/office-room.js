@@ -1,3 +1,4 @@
+/* global console, document, window, navigator, RTCPeerConnection */
 // Modular office room elements for Three.js
 import * as THREE from 'three';
 
