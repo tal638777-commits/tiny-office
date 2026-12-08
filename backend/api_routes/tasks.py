@@ -1,4 +1,5 @@
 """Tasks API routes"""
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
@@ -86,8 +87,9 @@ async def approve_task(task_id: int, request: Request):
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    task.status = task.status.__class__.APPROVED
-    task.updated_at = task.updated_at.__class__.now()
+    from ..models.task import TaskStatus
+    task.status = TaskStatus.APPROVED
+    task.updated_at = datetime.now(timezone.utc)
 
     # Notify agent
     await agent_manager._emit_event("task_approved", task.to_dict())
@@ -105,21 +107,22 @@ async def reject_task(task_id: int, feedback: str = "", request: Request):
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    task.status = task.status.__class__.REJECTED
+    from ..models.task import TaskStatus, TaskKind
+    task.status = TaskStatus.REJECTED
     task.review_feedback = feedback
-    task.updated_at = task.updated_at.__class__.now()
+    task.updated_at = datetime.now(timezone.utc)
 
     # Create revision task
     revision = await agent_manager.assign_task(
         agent_id=task.agent_id,
-        kind=task.kind.__class__.FIX,
+        kind=TaskKind.FIX,
         title=f"Fix: {task.title}",
         text=f"Revision needed: {feedback}\n\nPrevious output: {task.output}",
         project_slug=task.project_slug,
         revision_of=task.id,
     )
 
-    task.status = task.status.__class__.NEEDS_REVISION
+    task.status = TaskStatus.NEEDS_REVISION
     task.revision_of = revision.id if revision else None
 
     return task.to_dict()
