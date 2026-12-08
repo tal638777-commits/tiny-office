@@ -78,7 +78,8 @@ async def auth_setup(data: AdminSetup, request: Request):
     settings.admin_password_hash = hash_password(data.password)
     settings.updated_at = datetime.now(timezone.utc)
 
-    if storage.save("settings.json", settings.to_dict()):
+    # Save without secrets - secrets come from environment variables
+    if storage.save("settings.json", settings.to_persisted_dict()):
         return {"success": True, "message": "Admin password set successfully"}
     else:
         raise HTTPException(status_code=500, detail="Failed to save settings")
@@ -135,7 +136,8 @@ async def auth_change_password(
     settings.admin_password_hash = hash_password(data.password)
     settings.updated_at = datetime.now(timezone.utc)
 
-    if storage.save("settings.json", settings.to_dict()):
+    # Save without secrets - secrets come from environment variables
+    if storage.save("settings.json", settings.to_persisted_dict()):
         return {"success": True, "message": "Admin password changed successfully"}
     else:
         raise HTTPException(status_code=500, detail="Failed to save settings")
