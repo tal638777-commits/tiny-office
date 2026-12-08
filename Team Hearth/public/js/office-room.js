@@ -1,3 +1,4 @@
+/* global console, document, window, navigator, RTCPeerConnection, io */
 // Modular procedural office room.
 // Every element is a small factory returning a THREE.Object3D tagged with
 // userData.asset = "<name>". They are procedural "placeholders" tuned for a

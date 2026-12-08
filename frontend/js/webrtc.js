@@ -1,3 +1,4 @@
+/* global console, document, window, navigator, RTCPeerConnection, io */
 // WebRTC mesh for screen sharing and remote control
 class WebRTCMesh {
   constructor(socket, apiUrl) {

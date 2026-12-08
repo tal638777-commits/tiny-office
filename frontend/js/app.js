@@ -1,3 +1,4 @@
+/* global console, document, window, navigator, RTCPeerConnection, io */
 let currentUser = null;
 let token = null;
 let socket = null;

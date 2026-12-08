@@ -67,39 +67,26 @@ process.on('SIGTERM', cleanQuit);
 const PORT = process.env.PORT || 3000;
 
 function loadJwtSecret() {
-  if (process.env.JWT_SECRET && process.env.JWT_SECRET.length >= 32) return process.env.JWT_SECRET;
-  const production = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
-  if (production) throw new Error('[security] JWT_SECRET (at least 32 characters) is required in production. Refusing to start with an ephemeral signing key.');
-  const secretPath = path.join(__dirname, 'jwt-secret.key');
-  try {
-    const existing = fs.readFileSync(secretPath, 'utf8').trim();
-    if (existing.length < 64) throw new Error('Existing local JWT secret is invalid or truncated.');
-    if (process.platform !== 'win32') fs.chmodSync(secretPath, 0o600);
-    return existing;
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    const production = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+    if (production) {
+      throw new Error('[security] JWT_SECRET is required in production. Refusing to start without it.');
+    }
+    console.warn('[security] No JWT_SECRET set — using ephemeral development key. Sessions will invalidate on restart.');
+    return crypto.randomBytes(48).toString('hex');
   }
-  const generated = crypto.randomBytes(48).toString('hex');
-  let fd;
-  try {
-    fd = fs.openSync(secretPath, 'wx', 0o600);
-    fs.writeFileSync(fd, generated, 'utf8');
-    fs.fsyncSync(fd);
-    fs.closeSync(fd);
-    fd = undefined;
-    console.warn('[security] No JWT_SECRET set — generated a protected local key. On Render, set JWT_SECRET as an environment variable.');
-    return generated;
-  } catch (e) {
-    if (fd) fs.closeSync(fd);
-    throw e;
+  if (secret.length < 32) {
+    throw new Error('[security] JWT_SECRET must be at least 32 characters long.');
   }
+  return secret;
 }
 
 const JWT_SECRET = loadJwtSecret();
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || `http://localhost:${PORT}`).split(',').map(o => o.trim()).filter(Boolean);
-const LOOPBACK_ORIGIN = /^https?:\\/\\/(localhost|127\\.0\\.0\\.1|\\[::1\\])(:\\d+)?$/i;
-const HOSTED_ORIGIN = /^https:\\/\\/([a-z0-9-]+\\.)*(netlify\\.app|netlify\\.live)$/i;
+const LOOPBACK_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+const HOSTED_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*(netlify\.app|netlify\.live)$/i;
 const APP_SHELL_ORIGINS = new Set(['capacitor://localhost', 'ionic://localhost', 'file://', 'null']);
 
 const corsOriginCheck = (origin, cb) => {
@@ -116,6 +103,22 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+// CSRF protection for state-changing requests
+const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+app.use((req, res, next) => {
+  if (!STATE_CHANGING_METHODS.has(req.method)) return next();
+  // Skip CSRF for API endpoints that use Bearer token authentication (stateless)
+  const auth = req.headers.authorization;
+  if (auth?.startsWith('Bearer ')) return next();
+  // For session-based auth, require CSRF token
+  const csrfToken = req.headers['x-csrf-token'] || req.headers['x-xsrf-token'];
+  const expectedToken = req.session?.csrfToken;
+  if (!csrfToken || !expectedToken || csrfToken !== expectedToken) {
+    return res.status(403).json({ error: 'CSRF token missing or invalid' });
+  }
   next();
 });
 
@@ -293,6 +296,7 @@ app.get('/api/tasks', authRequired, (req, res) => {
 
 app.patch('/api/tasks/:id', authRequired, (req, res) => {
   const taskId = parseInt(req.params.id, 10);
+  if (!Number.isSafeInteger(taskId)) return res.status(400).json({ error: 'Invalid task ID' });
   const { title, description, done, assignee_id, due_date, priority, status, project_id } = req.body;
   const updates = [];
   const params = [];
@@ -305,7 +309,7 @@ app.patch('/api/tasks/:id', authRequired, (req, res) => {
   if (status !== undefined) { updates.push('status = ?'); params.push(status); }
   if (project_id !== undefined) { updates.push('project_id = ?'); params.push(project_id); }
   if (updates.length === 0) return res.status(400).json({ error: 'No fields to update' });
-  params.push(req.params.id);
+  params.push(taskId);
   db.run(`UPDATE tasks SET ${updates.join(', ')} WHERE id = ?`, params, function(err) {
     if (err) return res.status(500).json({ error: 'Failed to update' });
     if (this.changes === 0) return res.status(404).json({ error: 'Task not found' });
@@ -314,7 +318,9 @@ app.patch('/api/tasks/:id', authRequired, (req, res) => {
 });
 
 app.delete('/api/tasks/:id', authRequired, (req, res) => {
-  db.run('DELETE FROM tasks WHERE id = ?', [req.params.id], function(err) {
+  const taskId = parseInt(req.params.id, 10);
+  if (!Number.isSafeInteger(taskId)) return res.status(400).json({ error: 'Invalid task ID' });
+  db.run('DELETE FROM tasks WHERE id = ?', [taskId], function(err) {
     if (err) return res.status(500).json({ error: 'Database error' });
     if (this.changes === 0) return res.status(404).json({ error: 'Task not found' });
     res.json({ success: true });
@@ -338,6 +344,8 @@ app.post('/api/projects', authRequired, (req, res) => {
 });
 
 app.patch('/api/projects/:id', authRequired, (req, res) => {
+  const projectId = parseInt(req.params.id, 10);
+  if (!Number.isSafeInteger(projectId)) return res.status(400).json({ error: 'Invalid project ID' });
   const { name, description, status, owner_id } = req.body;
   const updates = [];
   const params = [];
@@ -346,7 +354,7 @@ app.patch('/api/projects/:id', authRequired, (req, res) => {
   if (status !== undefined) { updates.push('status = ?'); params.push(status); }
   if (owner_id !== undefined) { updates.push('owner_id = ?'); params.push(owner_id); }
   if (updates.length === 0) return res.status(400).json({ error: 'No fields to update' });
-  params.push(req.params.id);
+  params.push(projectId);
   db.run(`UPDATE projects SET ${updates.join(', ')} WHERE id = ?`, params, function(err) {
     if (err) return res.status(500).json({ error: 'Failed to update' });
     if (this.changes === 0) return res.status(404).json({ error: 'Project not found' });
@@ -355,7 +363,9 @@ app.patch('/api/projects/:id', authRequired, (req, res) => {
 });
 
 app.delete('/api/projects/:id', authRequired, (req, res) => {
-  db.run('DELETE FROM projects WHERE id = ?', [req.params.id], function(err) {
+  const projectId = parseInt(req.params.id, 10);
+  if (!Number.isSafeInteger(projectId)) return res.status(400).json({ error: 'Invalid project ID' });
+  db.run('DELETE FROM projects WHERE id = ?', [projectId], function(err) {
     if (err) return res.status(500).json({ error: 'Database error' });
     if (this.changes === 0) return res.status(404).json({ error: 'Project not found' });
     res.json({ success: true });
@@ -379,7 +389,9 @@ app.post('/api/events', authRequired, (req, res) => {
 });
 
 app.delete('/api/events/:id', authRequired, (req, res) => {
-  db.run('DELETE FROM events WHERE id = ?', [req.params.id], function(err) {
+  const eventId = parseInt(req.params.id, 10);
+  if (!Number.isSafeInteger(eventId)) return res.status(400).json({ error: 'Invalid event ID' });
+  db.run('DELETE FROM events WHERE id = ?', [eventId], function(err) {
     if (err) return res.status(500).json({ error: 'Database error' });
     if (this.changes === 0) return res.status(404).json({ error: 'Event not found' });
     res.json({ success: true });

@@ -1,4 +1,5 @@
 """Settings API routes"""
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
@@ -27,7 +28,7 @@ async def get_settings(request: Request):
 
 
 @router.post("/api/settings")
-async def save_settings(updates: Dict[str, Any], request: Request, admin: bool = Depends(require_admin)):
+async def save_settings(updates: Dict[str, Any], request: Request, _: bool = Depends(require_admin)):
     settings = request.app.state.settings
     storage = request.app.state.storage
     if not settings or not storage:
@@ -43,9 +44,10 @@ async def save_settings(updates: Dict[str, Any], request: Request, admin: bool =
             else:
                 setattr(settings, key, value)
 
-    settings.updated_at = settings.updated_at.__class__.now()
+    settings.updated_at = datetime.now(timezone.utc)
 
-    if storage.save("settings.json", settings.to_dict()):
+    # Save without secrets - secrets come from environment variables
+    if storage.save("settings.json", settings.to_persisted_dict()):
         return settings.mask_secrets()
     else:
         raise HTTPException(status_code=500, detail="Failed to save settings")
@@ -81,7 +83,7 @@ async def list_models(provider: str, request: Request):
 
 
 @router.post("/api/test/{what}")
-async def test_connection(what: str, request: Request, admin: bool = Depends(require_admin)):
+async def test_connection(what: str, request: Request, _: bool = Depends(require_admin)):
     from ..ai_providers.factory import AIProviderFactory
     from ..models.settings import AIProviderConfig
 
@@ -110,7 +112,7 @@ async def test_connection(what: str, request: Request, admin: bool = Depends(req
 
 
 @router.post("/api/pull")
-async def pull_model(request: Request, model: str = "", admin: bool = Depends(require_admin)):
+async def pull_model(request: Request, model: str = "", _: bool = Depends(require_admin)):
     settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")

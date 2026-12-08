@@ -1,3 +1,4 @@
+/* global console, document, window, navigator, RTCPeerConnection, io */
 // WebRTC call handling for vanilla frontend
 class CallManager {
   constructor(socket, apiUrl) {

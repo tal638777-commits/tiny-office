@@ -10,6 +10,9 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+# Maximum file size for JSON storage (10 MB)
+MAX_FILE_SIZE = 10 * 1024 * 1024
+
 
 class JSONStorage:
     """Thread-safe JSON file storage with atomic writes"""
@@ -48,6 +51,12 @@ class JSONStorage:
         lock = self._get_lock(filename)
         with lock:
             try:
+                # Check file size to prevent DoS
+                file_size = path.stat().st_size
+                if file_size > MAX_FILE_SIZE:
+                    logger.error(f"File {filename} exceeds maximum size ({MAX_FILE_SIZE} bytes)")
+                    return default
+
                 with open(path, 'r', encoding='utf-8') as f:
                     return json.load(f)
             except json.JSONDecodeError as e:
@@ -62,6 +71,14 @@ class JSONStorage:
 
         with lock:
             try:
+                # Serialize to check size before writing
+                content = json.dump(data, f, ensure_ascii=False, indent=2, default=str)
+                # Check serialized size
+                temp_check = json.dumps(data, ensure_ascii=False, indent=2, default=str)
+                if len(temp_check.encode('utf-8')) > MAX_FILE_SIZE:
+                    logger.error(f"Data for {filename} exceeds maximum size ({MAX_FILE_SIZE} bytes)")
+                    return False
+
                 # Create backup before writing
                 if path.exists():
                     backup_path = self._get_backup_path(filename)

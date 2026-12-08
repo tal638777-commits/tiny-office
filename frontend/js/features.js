@@ -1,3 +1,4 @@
+/* global console, document, window, navigator, fetch, localStorage */
 // Tasks, Projects, Calendar, Whiteboard for vanilla frontend
 class FeaturesManager {
   constructor(socket, apiUrl) {
