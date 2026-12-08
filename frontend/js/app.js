@@ -48,7 +48,7 @@ checkAutoLogin();
 
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  API_URL = serverUrlInput.value.replace(/\/$/, '');
+  API_URL = serverUrlInput.value.replace(/\\/$/, '');
   const username = document.getElementById('username').value;
   const password = document.getElementById('password').value;
 
