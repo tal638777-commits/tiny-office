@@ -21,14 +21,17 @@ const authUrl = oauth2Client.generateAuthUrl({
   prompt: 'consent'
 });
 
-console.log('Authorize this app by visiting this url:', authUrl);
+console.log('Authorize this app by visiting the URL shown above.');
 
 rl.question('Enter the code from that page here: ', (code) => {
   rl.close();
   oauth2Client.getToken(code, (err, token) => {
-    if (err) return console.error('Error retrieving access token', err);
+    if (err) return console.error('Error retrieving access token');
     oauth2Client.setCredentials(token);
-    console.log('Refresh token:', token.refresh_token);
-    console.log('Save this refresh token in your .env or in-app Settings as GOOGLE_REFRESH_TOKEN');
+    if (token.refresh_token) {
+      console.log('Refresh token obtained. Save it securely in your .env or in-app Settings as GOOGLE_REFRESH_TOKEN.');
+    } else {
+      console.log('No refresh token returned. Try again with prompt=consent.');
+    }
   });
 });
