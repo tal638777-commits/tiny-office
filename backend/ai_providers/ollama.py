@@ -1,4 +1,5 @@
 """Ollama AI Provider"""
+import os
 import httpx
 from typing import List, Optional, Dict, Any
 from urllib.parse import urlparse
