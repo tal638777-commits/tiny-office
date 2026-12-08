@@ -35,26 +35,35 @@ if (tursoUrl) {
   db = new sqlite3.Database(dbPath, (err) => { if (err) console.error('Error opening database', err.message); else { console.log('Connected to the SQLite database.'); initDb(); } });
 }
 
+function addColumnIfNotExists(table, column, definition) {
+  db.run(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`, (err) => {
+    if (err && err.message.includes('duplicate column')) {
+      // Column already exists, ignore
+    } else if (err) {
+      console.error(`[db] Failed to add column ${table}.${column}:`, err.message);
+    }
+  });
+}
+
 function initDb() {
   db.serialize(() => {
     db.run('PRAGMA foreign_keys = ON');
     db.run(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password_hash TEXT, avatar TEXT, role TEXT, last_seen DATETIME DEFAULT CURRENT_TIMESTAMP, status TEXT DEFAULT 'offline', status_message TEXT DEFAULT '', current_project TEXT, designation TEXT DEFAULT '', auth_version INTEGER NOT NULL DEFAULT 0)`);
-    db.run("ALTER TABLE users ADD COLUMN designation TEXT DEFAULT ''", () => {});
-    db.run("ALTER TABLE users ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0", () => {});
-    db.run(`CREATE TABLE IF NOT EXISTS user_permissions (user_id INTEGER NOT NULL, permission_key TEXT NOT NULL, granted_by INTEGER, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, permission_key), FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)`);
+    addColumnIfNotExists('users', 'designation', "TEXT DEFAULT ''");
+    addColumnIfNotExists('users', 'auth_version', "INTEGER NOT NULL DEFAULT 0");
     db.run("UPDATE users SET status = 'offline' WHERE status != 'online'");
     db.run(`CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id INTEGER, content TEXT, type TEXT DEFAULT 'text', recipient_id INTEGER, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(sender_id) REFERENCES users(id))`);
-    db.run("ALTER TABLE messages ADD COLUMN recipient_id INTEGER", () => {});
-    db.run("ALTER TABLE messages ADD COLUMN channel TEXT DEFAULT 'general'", () => {});
+    addColumnIfNotExists('messages', 'recipient_id', 'INTEGER');
+    addColumnIfNotExists('messages', 'channel', "TEXT DEFAULT 'general'");
     db.run(`CREATE TABLE IF NOT EXISTS files (id INTEGER PRIMARY KEY AUTOINCREMENT, uploader_id INTEGER, filename TEXT, filepath TEXT, mimetype TEXT, size INTEGER, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(uploader_id) REFERENCES users(id))`);
     db.run(`CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, done INTEGER DEFAULT 0, created_by INTEGER, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-    db.run("ALTER TABLE tasks ADD COLUMN description TEXT", () => {});
-    db.run("ALTER TABLE tasks ADD COLUMN assignee_id INTEGER", () => {});
-    db.run("ALTER TABLE tasks ADD COLUMN owner_id INTEGER", () => {});
-    db.run("ALTER TABLE tasks ADD COLUMN due_date TEXT", () => {});
-    db.run("ALTER TABLE tasks ADD COLUMN priority TEXT DEFAULT 'Medium'", () => {});
-    db.run("ALTER TABLE tasks ADD COLUMN status TEXT DEFAULT 'todo'", () => {});
-    db.run("ALTER TABLE tasks ADD COLUMN project_id INTEGER", () => {});
+    addColumnIfNotExists('tasks', 'description', 'TEXT');
+    addColumnIfNotExists('tasks', 'assignee_id', 'INTEGER');
+    addColumnIfNotExists('tasks', 'owner_id', 'INTEGER');
+    addColumnIfNotExists('tasks', 'due_date', 'TEXT');
+    addColumnIfNotExists('tasks', 'priority', "TEXT DEFAULT 'Medium'");
+    addColumnIfNotExists('tasks', 'status', "TEXT DEFAULT 'todo'");
+    addColumnIfNotExists('tasks', 'project_id', 'INTEGER');
     db.run(`CREATE TABLE IF NOT EXISTS task_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER, user_id INTEGER, content TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE, FOREIGN KEY(user_id) REFERENCES users(id))`);
     db.run(`CREATE TABLE IF NOT EXISTS task_activities (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER, user_id INTEGER, action TEXT, detail TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE, FOREIGN KEY(user_id) REFERENCES users(id))`);
     db.run(`CREATE TABLE IF NOT EXISTS task_attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER, file_id INTEGER, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE, FOREIGN KEY(file_id) REFERENCES files(id) ON DELETE CASCADE)`);
@@ -62,19 +71,19 @@ function initDb() {
     db.run(`CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, date TEXT, time TEXT, created_by INTEGER, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
     db.run(`CREATE TABLE IF NOT EXISTS whiteboard_strokes (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT, created_by INTEGER, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
     db.run(`CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, started_at DATETIME DEFAULT CURRENT_TIMESTAMP, ended_at DATETIME)`);
-    db.run("ALTER TABLE sessions ADD COLUMN server_id TEXT", () => {});
-    db.run("ALTER TABLE sessions ADD COLUMN last_heartbeat DATETIME", () => {});
-    db.run("ALTER TABLE sessions ADD COLUMN exit_status TEXT DEFAULT 'disconnected'", () => {});
-    db.run("ALTER TABLE sessions ADD COLUMN exit_reason TEXT", () => {});
-    db.run("ALTER TABLE sessions ADD COLUMN device_id TEXT", () => {});
-    db.run("ALTER TABLE sessions ADD COLUMN app_version TEXT", () => {});
-    db.run("ALTER TABLE sessions ADD COLUMN cpu_usage INTEGER", () => {});
-    db.run("ALTER TABLE sessions ADD COLUMN ram_usage INTEGER", () => {});
-    db.run("ALTER TABLE sessions ADD COLUMN os TEXT", () => {});
-    db.run("ALTER TABLE sessions ADD COLUMN network_quality TEXT", () => {});
+    addColumnIfNotExists('sessions', 'server_id', 'TEXT');
+    addColumnIfNotExists('sessions', 'last_heartbeat', 'DATETIME');
+    addColumnIfNotExists('sessions', 'exit_status', "TEXT DEFAULT 'disconnected'");
+    addColumnIfNotExists('sessions', 'exit_reason', 'TEXT');
+    addColumnIfNotExists('sessions', 'device_id', 'TEXT');
+    addColumnIfNotExists('sessions', 'app_version', 'TEXT');
+    addColumnIfNotExists('sessions', 'cpu_usage', 'INTEGER');
+    addColumnIfNotExists('sessions', 'ram_usage', 'INTEGER');
+    addColumnIfNotExists('sessions', 'os', 'TEXT');
+    addColumnIfNotExists('sessions', 'network_quality', 'TEXT');
     db.run(`CREATE TABLE IF NOT EXISTS user_status_history (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, status TEXT, reason TEXT, device_id TEXT, app_version TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-    db.run("ALTER TABLE user_status_history ADD COLUMN device_id TEXT", () => {});
-    db.run("ALTER TABLE user_status_history ADD COLUMN app_version TEXT", () => {});
+    addColumnIfNotExists('user_status_history', 'device_id', 'TEXT');
+    addColumnIfNotExists('user_status_history', 'app_version', 'TEXT');
     db.run(`CREATE TABLE IF NOT EXISTS servers (id TEXT PRIMARY KEY, last_heartbeat DATETIME DEFAULT CURRENT_TIMESTAMP)`);
     db.run(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`);
     db.run(`UPDATE sessions SET ended_at = started_at WHERE ended_at IS NULL AND (server_id IS NULL OR server_id IN (SELECT id FROM servers WHERE datetime(last_heartbeat) < datetime('now', '-90 seconds')))`);
