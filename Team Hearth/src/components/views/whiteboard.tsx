@@ -1,208 +1,129 @@
-import { useEffect, useRef, useState } from "react";
-import { ViewHeader } from "./_header";
 import { useApp } from "@/lib/app-context";
-import { apiFetch } from "@/lib/api";
-import { Pen, Eraser, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const COLORS = ["#0f172a", "#6366f1", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6"];
-
-// A single drawn segment, coordinates normalised 0..1 so every client renders
-// the same board regardless of canvas size. Persisted + broadcast via socket.
-interface Stroke {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-  color: string;
-  size: number;
-  mode: "pen" | "eraser";
-}
+import { Pencil, Eraser, Trash2, Download, MoreHorizontal, Undo, Redo, Minimize, Maximize } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useRef, useEffect, useState } from "react";
 
 export function WhiteboardView() {
-  const { socket } = useApp();
+  const { whiteboardStrokes, addStroke, clearWhiteboard } = useApp();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [color, setColor] = useState(COLORS[1]);
   const [tool, setTool] = useState<"pen" | "eraser">("pen");
-  const [size, setSize] = useState(3);
-  const drawing = useRef(false);
-  const last = useRef<{ x: number; y: number } | null>(null);
+  const [color, setColor] = useState("#6366f1");
+  const [lineWidth, setLineWidth] = useState(2);
+  const [isDrawing, setIsDrawing] = useState(false);
 
-  const drawStroke = (s: Stroke) => {
-    const c = canvasRef.current;
-    if (!c) return;
-    const rect = c.getBoundingClientRect();
-    const ctx = c.getContext("2d");
-    if (!ctx) return;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = s.mode === "eraser" ? "#ffffff" : s.color;
-    ctx.lineWidth = s.mode === "eraser" ? s.size * 4 : s.size;
-    ctx.beginPath();
-    ctx.moveTo(s.x0 * rect.width, s.y0 * rect.height);
-    ctx.lineTo(s.x1 * rect.width, s.y1 * rect.height);
-    ctx.stroke();
-  };
-
-  // Size the canvas + replay the saved board once.
   useEffect(() => {
-    const c = canvasRef.current;
-    if (!c) return;
-    const ctx = c.getContext("2d");
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
     const resize = () => {
-      const rect = c.parentElement!.getBoundingClientRect();
-      c.width = rect.width * devicePixelRatio;
-      c.height = rect.height * devicePixelRatio;
-      c.style.width = `${rect.width}px`;
-      c.style.height = `${rect.height}px`;
-      ctx?.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
+      redraw();
     };
     resize();
     window.addEventListener("resize", resize);
-
-    apiFetch<Stroke[]>("/api/whiteboard")
-      .then((strokes) => strokes.forEach(drawStroke))
-      .catch(() => {});
-
     return () => window.removeEventListener("resize", resize);
-  }, []);
+  }, [whiteboardStrokes]);
 
-  // Live strokes from teammates.
-  useEffect(() => {
-    if (!socket) return;
-    const onStroke = (s: Stroke) => drawStroke(s);
-    const onClear = () => {
-      const c = canvasRef.current;
-      const ctx = c?.getContext("2d");
-      if (c && ctx) ctx.clearRect(0, 0, c.width, c.height);
-    };
-    socket.on("wb_stroke", onStroke);
-    socket.on("wb_clear", onClear);
-    return () => {
-      socket.off("wb_stroke", onStroke);
-      socket.off("wb_clear", onClear);
-    };
-  }, [socket]);
+  const redraw = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-  const emitSegment = (x: number, y: number) => {
-    const c = canvasRef.current!;
-    const rect = c.getBoundingClientRect();
-    const cur = { x, y };
-    const from = last.current ?? cur;
-    const stroke: Stroke = {
-      x0: from.x / rect.width,
-      y0: from.y / rect.height,
-      x1: cur.x / rect.width,
-      y1: cur.y / rect.height,
-      color,
-      size,
-      mode: tool,
-    };
-    drawStroke(stroke);
-    socket?.emit("wb_stroke", stroke);
-    last.current = cur;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    whiteboardStrokes.forEach((stroke) => {
+      if (stroke.points.length < 2) return;
+      ctx.beginPath();
+      ctx.strokeStyle = stroke.color;
+      ctx.lineWidth = stroke.width;
+      ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+      for (let i = 1; i < stroke.points.length; i++) {
+        ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+      }
+      ctx.stroke();
+    });
   };
 
-  const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawing.current) return;
-    const rect = canvasRef.current!.getBoundingClientRect();
-    emitSegment(e.clientX - rect.left, e.clientY - rect.top);
+  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    setIsDrawing(true);
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const point = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    addStroke({ points: [point], color, width: lineWidth });
   };
 
-  const clear = () => {
-    const c = canvasRef.current;
-    const ctx = c?.getContext("2d");
-    if (c && ctx) ctx.clearRect(0, 0, c.width, c.height);
-    socket?.emit("wb_clear");
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!isDrawing) return;
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const point = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    addStroke({ points: [point], color, width: lineWidth });
   };
+
+  const handleMouseUp = () => setIsDrawing(false);
 
   return (
-    <div className="h-full flex flex-col">
-      <ViewHeader title="Whiteboard" subtitle="Shared canvas · Everyone can edit" compact />
-      <div className="flex-1 relative bg-card">
-        <canvas
-          ref={canvasRef}
-          onPointerDown={(e) => {
-            drawing.current = true;
-            last.current = null;
-            const rect = canvasRef.current!.getBoundingClientRect();
-            emitSegment(e.clientX - rect.left, e.clientY - rect.top);
-          }}
-          onPointerMove={onMove}
-          onPointerUp={() => {
-            drawing.current = false;
-            last.current = null;
-          }}
-          onPointerLeave={() => {
-            drawing.current = false;
-            last.current = null;
-          }}
-          className="absolute inset-0 cursor-crosshair touch-none"
-        />
+    <TooltipProvider>
+      <div className="flex h-full w-full flex-col">
+        <div className="flex h-12 items-center justify-between border-b px-4">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold">Whiteboard</h2>
+            <Separator orientation="vertical" className="h-6" />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant={tool === "pen" ? "default" : "outline"} size="icon" onClick={() => setTool("pen")}><Pencil className="h-4 w-4" /></Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Pen</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant={tool === "eraser" ? "default" : "outline"} size="icon" onClick={() => setTool("eraser")}><Eraser className="h-4 w-4" /></Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Eraser</TooltipContent>
+            </Tooltip>
+            <Separator orientation="vertical" className="h-6" />
+            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-8 rounded border-0 cursor-pointer" />
+            <input type="range" min="1" max="20" value={lineWidth} onChange={(e) => setLineWidth(Number(e.target.value))} className="w-24" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="icon" onClick={clearWhiteboard}><Trash2 className="h-4 w-4" /></Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Clear</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="icon"><Download className="h-4 w-4" /></Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Export</TooltipContent>
+            </Tooltip>
+          </div>
+        </div>
 
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-2xl border border-border bg-card/95 backdrop-blur p-1.5 shadow-lg">
-          <ToolBtn active={tool === "pen"} onClick={() => setTool("pen")} label="Pen">
-            <Pen className="size-4" />
-          </ToolBtn>
-          <ToolBtn active={tool === "eraser"} onClick={() => setTool("eraser")} label="Eraser">
-            <Eraser className="size-4" />
-          </ToolBtn>
-          <div className="w-px h-6 bg-border mx-0.5" />
-          {COLORS.map((c) => (
-            <button
-              key={c}
-              onClick={() => {
-                setColor(c);
-                setTool("pen");
-              }}
-              className={cn(
-                "size-6 rounded-full ring-2 transition",
-                color === c && tool === "pen" ? "ring-brand scale-110" : "ring-transparent",
-              )}
-              style={{ background: c }}
-              aria-label={c}
-            />
-          ))}
-          <div className="w-px h-6 bg-border mx-0.5" />
-          <input
-            type="range"
-            min={1}
-            max={12}
-            value={size}
-            onChange={(e) => setSize(Number(e.target.value))}
-            className="w-24 accent-[var(--brand)]"
+        <div className="flex-1 relative">
+          <canvas
+            ref={canvasRef}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+            className="w-full h-full touch-none"
+            style={{ cursor: tool === "eraser" ? "cell" : "crosshair" }}
           />
-          <div className="w-px h-6 bg-border mx-0.5" />
-          <ToolBtn onClick={clear} label="Clear board">
-            <Trash2 className="size-4" />
-          </ToolBtn>
         </div>
       </div>
-    </div>
-  );
-}
-
-function ToolBtn({
-  active,
-  onClick,
-  label,
-  children,
-}: {
-  active?: boolean;
-  onClick?: () => void;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      title={label}
-      className={cn(
-        "p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground",
-        active && "bg-brand/10 text-brand",
-      )}
-    >
-      {children}
-    </button>
+    </TooltipProvider>
   );
 }
