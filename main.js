@@ -14,7 +14,7 @@ try {
   }
 } catch (e) { console.error('[perf] Failed to check hardware acceleration settings:', e); }
 const { exec, spawn, execFile } = require('child_process');
-const { startServer } = require('./backend/server');
+const { app: serverApp, server } = require('./backend/server');
 
 const PORT = process.env.PORT || 3000;
 let BASE_URL = `http://localhost:${PORT}`;
@@ -65,9 +65,11 @@ app.whenReady().then(async () => {
   createTray();
 
   if (serverReady) {
-    const { port } = await startServer(PORT);
-    BASE_URL = `http://localhost:${port}`;
-    serverReady = true;
+    server.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+      BASE_URL = `http://localhost:${PORT}`;
+      serverReady = true;
+    });
   }
 });
 
