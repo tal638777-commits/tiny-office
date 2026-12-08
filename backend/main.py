@@ -27,9 +27,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Global state
-app_state = {}
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -95,33 +92,15 @@ async def lifespan(app: FastAPI):
     collaboration_manager = CollaborationManager(agent_manager, settings)
     await collaboration_manager.start()
 
-    # Store in app state
-    app_state.update({
-        "storage": storage,
-        "project_storage": project_storage,
-        "backup_manager": backup_manager,
-        "settings": settings,
-        "agent_manager": agent_manager,
-        "general_manager": general_manager,
-        "collaboration_manager": collaboration_manager,
-        "static_dir": str(Path(__file__).parent.parent / "static"),
-    })
-
-    # Set app state for routers (each module defines its own module-level set_app_state)
-    from .api_routes import main as main_mod
-    from .api_routes import agents as agents_mod
-    from .api_routes import tasks as tasks_mod
-    from .api_routes import projects as projects_mod
-    from .api_routes import settings as settings_mod
-    from .api_routes import health as health_mod
-    from .api_routes import auth as auth_mod
-    main_mod.set_app_state(app_state)
-    agents_mod.set_app_state(app_state)
-    tasks_mod.set_app_state(app_state)
-    projects_mod.set_app_state(app_state)
-    settings_mod.set_app_state(app_state)
-    health_mod.set_app_state(app_state)
-    auth_mod.set_app_state(app_state)
+    # Store in app.state for routers to access via request.app.state
+    app.state.storage = storage
+    app.state.project_storage = project_storage
+    app.state.backup_manager = backup_manager
+    app.state.settings = settings
+    app.state.agent_manager = agent_manager
+    app.state.general_manager = general_manager
+    app.state.collaboration_manager = collaboration_manager
+    app.state.static_dir = str(Path(__file__).parent.parent / "static")
 
     logger.info("Tiny Office started successfully")
 
