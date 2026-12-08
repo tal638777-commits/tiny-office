@@ -38,10 +38,20 @@ export function UserProfileModal({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    apiFetch<OnlineTime>(`/api/users/${user.id}/online-time`)
-      .then((t) => !cancelled && setTime(t))
-      .catch(() => !cancelled && setTime(null))
-      .finally(() => !cancelled && setLoading(false));
+
+    const fetchTime = async () => {
+      try {
+        const t = await apiFetch<OnlineTime>(`/api/users/${user.id}/online-time`);
+        if (!cancelled) setTime(t);
+      } catch {
+        if (!cancelled) setTime(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    fetchTime();
+
     return () => {
       cancelled = true;
     };
