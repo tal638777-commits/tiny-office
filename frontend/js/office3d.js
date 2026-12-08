@@ -1,3 +1,4 @@
+/* global console, document, window, navigator, RTCPeerConnection */
 // 3D office scene with Three.js and post-processing
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
