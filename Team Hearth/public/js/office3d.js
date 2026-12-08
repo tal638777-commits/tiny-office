@@ -229,41 +229,6 @@ function buildDesk(user: any, index: number) {
   return { group: g, screenMat, glow, bodyMat, headMat, light, online: false };
 }
 
-function makeLabel(text: string) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256; canvas.height = 64;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = 'rgba(15,17,26,0.85)';
-  roundRect(ctx, 4, 8, 248, 44, 12);
-  ctx.fill();
-  ctx.font = 'bold 30px -apple-system, Segoe UI, sans-serif';
-  ctx.fillStyle = '#f8fafc';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 128, 32);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.anisotropy = 4;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sprite.scale.set(2.6, 0.65, 1);
-  return sprite;
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function hashHue(str: string) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
-  return h;
-}
-
 function applyState(desk: any, online: boolean) {
   desk.online = online;
   desk.screenMat.emissiveIntensity = online ? 0.9 : 0.0;
@@ -369,25 +334,43 @@ function update(users: any[]) {
 function setupControls() {
   if (!renderer) return;
   const el = renderer.domElement;
-  el.addEventListener('pointerdown', (e) => {
-    dragging = true; autoRotate = false; lastX = e.clientX; lastY = e.clientY;
-    el.setPointerCapture(e.pointerId);
-  });
-  el.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    azimuth -= (e.clientX - lastX) * 0.008;
-    azimuth = Math.max(-AZ_LIMIT, Math.min(AZ_LIMIT, azimuth));
-    polar -= (e.clientY - lastY) * 0.006;
-    polar = Math.max(0.2, Math.min(Math.PI / 2 - 0.08, polar));
-    lastX = e.clientX; lastY = e.clientY;
-  });
-  const stop = () => { dragging = false; };
-  el.addEventListener('pointerup', stop);
-  el.addEventListener('pointerleave', stop);
-  el.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    radius = Math.max(6, Math.min(24, radius + e.deltaY * 0.01));
-  }, { passive: false });
+  el.addEventListener('pointerdown', onPointerDown);
+  el.addEventListener('pointermove', onPointerMove);
+  el.addEventListener('pointerup', onPointerUp);
+  el.addEventListener('pointerleave', onPointerLeave);
+  el.addEventListener('wheel', onWheel, { passive: false });
+}
+
+function onPointerDown(e: PointerEvent) {
+  dragging = true;
+  autoRotate = false;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  const el = renderer!.domElement;
+  el.setPointerCapture(e.pointerId);
+}
+
+function onPointerMove(e: PointerEvent) {
+  if (!dragging) return;
+  azimuth -= (e.clientX - lastX) * 0.008;
+  azimuth = Math.max(-AZ_LIMIT, Math.min(AZ_LIMIT, azimuth));
+  polar -= (e.clientY - lastY) * 0.006;
+  polar = Math.max(0.2, Math.min(Math.PI / 2 - 0.08, polar));
+  lastX = e.clientX;
+  lastY = e.clientY;
+}
+
+function onPointerUp() {
+  dragging = false;
+}
+
+function onPointerLeave() {
+  dragging = false;
+}
+
+function onWheel(e: WheelEvent) {
+  e.preventDefault();
+  radius = Math.max(6, Math.min(24, radius + e.deltaY * 0.01));
 }
 
 function observeResize() {
@@ -452,6 +435,70 @@ function animate() {
   else renderer!.render(scene!, camera!);
 }
 
+// Cleanup: remove all event listeners and dispose Three.js resources to prevent memory leaks.
+export function destroy() {
+  stopAnimating();
+
+  const el = renderer?.domElement;
+  if (el) {
+    el.removeEventListener('pointerdown', onPointerDown);
+    el.removeEventListener('pointermove', onPointerMove);
+    el.removeEventListener('pointerup', onPointerUp);
+    el.removeEventListener('pointerleave', onPointerLeave);
+    el.removeEventListener('wheel', onWheel);
+  }
+
+  window.removeEventListener('resize', resize);
+
+  // Dispose Three.js resources
+  desks.forEach(d => {
+    d.group.traverse((obj: any) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        if (Array.isArray(obj.material)) {
+          obj.material.forEach(m => m.dispose());
+        } else {
+          obj.material.dispose();
+        }
+      }
+    });
+    deskGroup?.remove(d.group);
+  });
+  desks.clear();
+
+  if (roomGroup) {
+    roomGroup.traverse((obj: any) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        if (Array.isArray(obj.material)) {
+          obj.material.forEach(m => m.dispose());
+        } else {
+          obj.material.dispose();
+        }
+      }
+    });
+    scene?.remove(roomGroup);
+  }
+
+  if (composer) composer.dispose();
+  if (renderer) {
+    renderer.dispose();
+    if (mount && renderer.domElement.parentNode === mount) {
+      mount.removeChild(renderer.domElement);
+    }
+  }
+
+  renderer = null;
+  scene = null;
+  camera = null;
+  composer = null;
+  bloomPass = null;
+  roomGroup = null;
+  deskGroup = null;
+  ready = false;
+  initialized = false;
+}
+
 // Expose API lazy methods
 (window as any).office3d = {
   update,
@@ -463,7 +510,8 @@ function animate() {
     return loadModel(roomGroup!, name, url, opts);
   },
   startAnimating,
-  stopAnimating
+  stopAnimating,
+  destroy
 };
 
 export {};
