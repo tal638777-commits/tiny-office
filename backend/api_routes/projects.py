@@ -1,4 +1,7 @@
 """Projects API routes"""
+import re
+import subprocess
+import sys
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
@@ -37,14 +40,13 @@ async def get_project(slug: str, request: Request):
 
 
 @router.post("/api/projects")
-async def create_project(project_data: ProjectCreate, request: Request, admin: bool = Depends(require_admin)):
+async def create_project(project_data: ProjectCreate, request: Request, _: bool = Depends(require_admin)):
     project_storage = request.app.state.project_storage
     agent_manager = request.app.state.agent_manager
     if not project_storage or not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
 
     # Generate slug from name
-    import re
     slug = re.sub(r'[^a-z0-9]+', '-', project_data.name.lower()).strip('-')
 
     # Check if exists
@@ -75,7 +77,7 @@ async def create_project(project_data: ProjectCreate, request: Request, admin: b
 
 
 @router.patch("/api/projects/{slug}")
-async def update_project(slug: str, updates: Dict[str, Any], request: Request, admin: bool = Depends(require_admin)):
+async def update_project(slug: str, updates: Dict[str, Any], request: Request, _: bool = Depends(require_admin)):
     project_storage = request.app.state.project_storage
     if not project_storage:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -118,7 +120,7 @@ async def get_project_file(request: Request, slug: str, path: str):
 
 
 @router.post("/api/projects/{slug}/reveal")
-async def reveal_project(request: Request, slug: str, admin: bool = Depends(require_admin)):
+async def reveal_project(request: Request, slug: str, _: bool = Depends(require_admin)):
     """Reveal project folder in file manager (OS-specific)"""
     project_storage = request.app.state.project_storage
     if not project_storage:
@@ -128,8 +130,6 @@ async def reveal_project(request: Request, slug: str, admin: bool = Depends(requ
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    import subprocess
-    import sys
     project_path = project_storage.projects_dir / slug
 
     try:
@@ -145,7 +145,7 @@ async def reveal_project(request: Request, slug: str, admin: bool = Depends(requ
 
 
 @router.post("/api/projects/{slug}/save-files")
-async def save_extracted_files(request: Request, slug: str, admin: bool = Depends(require_admin)):
+async def save_extracted_files(request: Request, slug: str, _: bool = Depends(require_admin)):
     """Save extracted files to project"""
     project_storage = request.app.state.project_storage
     if not project_storage:
