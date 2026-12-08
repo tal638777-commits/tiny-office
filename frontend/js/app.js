@@ -4,6 +4,8 @@ let socket = null;
 let users = [];
 let API_URL = 'https://virtual-office-clean.onrender.com';
 
+let clockIntervalId = null;
+
 const authScreen = document.getElementById('auth-screen');
 const dashboardScreen = document.getElementById('dashboard-screen');
 const loginForm = document.getElementById('login-form');
@@ -66,13 +68,13 @@ loginForm.addEventListener('submit', async (e) => {
 
     token = data.token;
     currentUser = data.user;
-    
+
     if (window.electronAPI) {
       const config = await window.electronAPI.getConfig();
       if (config) currentDeviceId = config.deviceId || '';
       await window.electronAPI.setConfig({ token, user: currentUser, serverUrl: API_URL });
     }
-    
+
     authScreen.classList.add('hidden');
     dashboardScreen.classList.remove('hidden');
     initApp();
@@ -113,9 +115,17 @@ async function initApp() {
 function startClock() {
   const clock = document.getElementById('clock');
   if (!clock) return;
-  setInterval(() => {
+  if (clockIntervalId) clearInterval(clockIntervalId);
+  clockIntervalId = setInterval(() => {
     clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }, 1000);
+}
+
+function stopClock() {
+  if (clockIntervalId) {
+    clearInterval(clockIntervalId);
+    clockIntervalId = null;
+  }
 }
 
 function getAppConfig() {
@@ -230,3 +240,16 @@ function handleCallRinging(data) { }
 function handleCallDeclined(data) { }
 function drawWhiteboardStroke(stroke) { }
 function clearWhiteboardCanvas() { }
+
+// Cleanup: stop clock and disconnect socket on logout or session revocation.
+export function destroyApp() {
+  stopClock();
+  if (socket) {
+    socket.disconnect();
+    socket = null;
+  }
+  token = null;
+  currentUser = null;
+  users = [];
+  appInitialized = false;
+}
