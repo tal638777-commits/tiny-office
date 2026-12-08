@@ -242,7 +242,7 @@ export function buildRoom() {
 // --- model swap path (drop in a real GLTF later) ---------------------------
 // loadModel(room, 'sofa', '/vendor/models/sofa.glb', { scale: 1, position:[x,y,z], rotationY })
 const gltfLoader = new GLTFLoader();
-export function loadModel(root: THREE.Group, assetName: string, url: string, opts: any = {}) {
+export function loadModel(root: THREE.Group, assetName: string, url: string, opts: Record<string, any> = {}) {
   return new Promise((resolve, reject) => {
     gltfLoader.load(url, (gltf) => {
       const placeholder = root.getObjectByName(`asset:${assetName}`);
