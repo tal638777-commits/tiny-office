@@ -11,13 +11,6 @@ from ..auth import require_admin, hash_password, verify_password
 
 router = APIRouter()
 
-app_state = {}
-
-
-def set_app_state(state: dict):
-    global app_state
-    app_state = state
-
 
 class AdminSetup(BaseModel):
     password: str
@@ -33,19 +26,19 @@ class AdminToken(BaseModel):
 
 
 @router.get("/api/auth/status")
-async def auth_status():
+async def auth_status(request: Request):
     """Check if admin password is configured."""
-    settings = app_state.get("settings")
+    settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")
     return {"configured": bool(settings.admin_password_hash)}
 
 
 @router.post("/api/auth/setup")
-async def auth_setup(data: AdminSetup):
+async def auth_setup(data: AdminSetup, request: Request):
     """Set the initial admin password. Only works when no password is configured yet."""
-    settings = app_state.get("settings")
-    storage = app_state.get("storage")
+    settings = request.app.state.settings
+    storage = request.app.state.storage
     if not settings or not storage:
         raise HTTPException(status_code=503, detail="Not initialized")
 
@@ -69,9 +62,9 @@ async def auth_setup(data: AdminSetup):
 
 
 @router.post("/api/auth/login", response_model=AdminToken)
-async def auth_login(data: AdminLogin):
+async def auth_login(data: AdminLogin, request: Request):
     """Login with admin password and receive a bearer token."""
-    settings = app_state.get("settings")
+    settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")
 
@@ -90,11 +83,11 @@ async def auth_login(data: AdminLogin):
 
 @router.post("/api/auth/change-password")
 async def auth_change_password(
-    data: AdminSetup, admin: bool = Depends(require_admin)
+    data: AdminSetup, admin: bool = Depends(require_admin), request: Request
 ):
     """Change the admin password. Requires admin authentication."""
-    settings = app_state.get("settings")
-    storage = app_state.get("storage")
+    settings = request.app.state.settings
+    storage = request.app.state.storage
     if not settings or not storage:
         raise HTTPException(status_code=503, detail="Not initialized")
 
