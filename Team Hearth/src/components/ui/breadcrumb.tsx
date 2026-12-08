@@ -1,94 +1,46 @@
 import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
-import { ChevronRight, MoreHorizontal } from "lucide-react";
-
+import * as BreadcrumbPrimitive from "@radix-ui/react-breadcrumb";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const Breadcrumb = React.forwardRef<
-  HTMLElement,
-  React.ComponentPropsWithoutRef<"nav"> & {
-    separator?: React.ReactNode;
-  }
->(({ ...props }, ref) => <nav ref={ref} aria-label="breadcrumb" {...props} />);
-Breadcrumb.displayName = "Breadcrumb";
-
-const BreadcrumbList = React.forwardRef<HTMLOListElement, React.ComponentPropsWithoutRef<"ol">>(
-  ({ className, ...props }, ref) => (
-    <ol
-      ref={ref}
-      className={cn(
-        "flex flex-wrap items-center gap-1.5 break-words text-sm text-muted-foreground sm:gap-2.5",
-        className,
-      )}
-      {...props}
-    />
-  ),
-);
-BreadcrumbList.displayName = "BreadcrumbList";
-
-const BreadcrumbItem = React.forwardRef<HTMLLIElement, React.ComponentPropsWithoutRef<"li">>(
-  ({ className, ...props }, ref) => (
-    <li ref={ref} className={cn("inline-flex items-center gap-1.5", className)} {...props} />
-  ),
-);
-BreadcrumbItem.displayName = "BreadcrumbItem";
+const Breadcrumb = BreadcrumbPrimitive.Root;
+const BreadcrumbList = BreadcrumbPrimitive.List;
+const BreadcrumbItem = BreadcrumbPrimitive.Item;
 
 const BreadcrumbLink = React.forwardRef<
-  HTMLAnchorElement,
-  React.ComponentPropsWithoutRef<"a"> & {
-    asChild?: boolean;
-  }
->(({ asChild, className, ...props }, ref) => {
-  const Comp = asChild ? Slot : "a";
+  React.ElementRef<typeof BreadcrumbPrimitive.Link>,
+  React.ComponentPropsWithoutRef<typeof BreadcrumbPrimitive.Link>
+>(({ className, asChild, ...props }, ref) => (
+  <BreadcrumbPrimitive.Link
+    ref={ref}
+    asChild={asChild}
+    className={cn("transition-colors hover:text-foreground", className)}
+    {...props}
+  />
+));
+BreadcrumbLink.displayName = BreadcrumbPrimitive.Link.displayName;
 
-  return (
-    <Comp
-      ref={ref}
-      className={cn("transition-colors hover:text-foreground", className)}
-      {...props}
-    />
-  );
-});
-BreadcrumbLink.displayName = "BreadcrumbLink";
+const BreadcrumbPage = React.forwardRef<
+  React.ElementRef<typeof BreadcrumbPrimitive.Page>,
+  React.ComponentPropsWithoutRef<typeof BreadcrumbPrimitive.Page>
+>(({ className, ...props }, ref) => (
+  <BreadcrumbPrimitive.Page
+    ref={ref}
+    className={cn("text-foreground", className)}
+    {...props}
+  />
+));
+BreadcrumbPage.displayName = BreadcrumbPrimitive.Page.displayName;
 
-const BreadcrumbPage = React.forwardRef<HTMLSpanElement, React.ComponentPropsWithoutRef<"span">>(
-  ({ className, ...props }, ref) => (
-    <span
-      ref={ref}
-      role="link"
-      aria-disabled="true"
-      aria-current="page"
-      className={cn("font-normal text-foreground", className)}
-      {...props}
-    />
-  ),
-);
-BreadcrumbPage.displayName = "BreadcrumbPage";
-
-const BreadcrumbSeparator = ({ children, className, ...props }: React.ComponentProps<"li">) => (
-  <li
-    role="presentation"
-    aria-hidden="true"
-    className={cn("[&>svg]:w-3.5 [&>svg]:h-3.5", className)}
+const BreadcrumbSeparator = ({ className, ...props }: React.HTMLSpanElement) => (
+  <BreadcrumbPrimitive.Separator
+    className={cn("flex h-5 w-5 shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5 text-muted-foreground", className)}
     {...props}
   >
-    {children ?? <ChevronRight />}
-  </li>
+    <ChevronRight />
+  </BreadcrumbPrimitive.Separator>
 );
-BreadcrumbSeparator.displayName = "BreadcrumbSeparator";
-
-const BreadcrumbEllipsis = ({ className, ...props }: React.ComponentProps<"span">) => (
-  <span
-    role="presentation"
-    aria-hidden="true"
-    className={cn("flex h-9 w-9 items-center justify-center", className)}
-    {...props}
-  >
-    <MoreHorizontal className="h-4 w-4" />
-    <span className="sr-only">More</span>
-  </span>
-);
-BreadcrumbEllipsis.displayName = "BreadcrumbElipssis";
+BreadcrumbSeparator.displayName = BreadcrumbPrimitive.Separator.displayName;
 
 export {
   Breadcrumb,
@@ -97,5 +49,4 @@ export {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
-  BreadcrumbEllipsis,
 };
