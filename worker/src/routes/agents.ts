@@ -1,172 +1,94 @@
 import { Hono } from 'hono'
-import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import type { Env } from '../types/env'
 
 export const agentsRouter = new Hono<{ Bindings: Env }>()
 
-// Validation schemas
-const AgentCreateSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  role: z.string(),
-  team: z.string(),
-  personality: z.string(),
-  avatar_config: z.record(z.any()).optional(),
-  ai_provider: z.string().optional(),
-  ai_model: z.string().optional(),
-  can_write_files: z.boolean().default(false),
-  skills: z.array(z.string()).default([]),
-  mcp_tools: z.array(z.string()).default([]),
-})
+const BUILTIN_AGENTS = [
+  ['sara', 'Sara', 'secretary', 'staff', 'You are warm, organised and quick. You talk with the boss and hand work to the right teammate.'],
+  ['max', 'Max', 'project_manager', 'staff', 'Track every project and task. Report what is done, in progress, waiting, blocked, and next.'],
+  ['ollie', 'Ollie', 'office_boy', 'staff', 'Organise files and folders, checklists, cleanup plans and small chores. Be practical and brief.'],
+  ['boto', 'Boto', 'general_manager', 'management', 'Manage settings, hire agents, configure providers and oversee office operations.'],
+  ['sam', 'Sam', 'marketing_strategist', 'marketing', 'Plan campaigns, content calendars and growth ideas with concrete steps.'],
+  ['mira', 'Mira', 'email_manager', 'marketing', 'Write email replies and newsletters. Return only the email body.'],
+  ['wally', 'Wally', 'whatsapp_support', 'marketing', 'Answer customers on WhatsApp in at most three short, friendly sentences.'],
+  ['iggy', 'Iggy', 'instagram_creator', 'marketing', 'Write concise social replies, captions and relevant hashtags.'],
+  ['wren', 'Wren', 'content_writer', 'marketing', 'Write structured articles, website copy, scripts and product descriptions.'],
+  ['rex', 'Rex', 'seo_specialist', 'marketing', 'Prepare keyword research, on-page audits and technical SEO checklists.'],
+  ['dex', 'Dex', 'ads_analytics', 'marketing', 'Plan and analyse paid campaigns, audiences, budgets and KPIs.'],
+  ['vito', 'Vito', 'video_editor', 'creative', 'Prepare scripts, shot lists, storyboards, edit lists and subtitles.'],
+  ['gigi', 'Gigi', 'graphic_designer', 'creative', 'Prepare design briefs, layouts, palettes, typography and SVG assets.'],
+  ['momo', 'Momo', 'mobile_developer', 'dev', 'Build mobile apps and provide runnable architecture and code files.'],
+  ['webb', 'Webb', 'web_developer', 'dev', 'Build web apps and provide runnable project structures and code files.'],
+] as const
 
-const AgentUpdateSchema = z.object({
-  name: z.string().optional(),
-  role: z.string().optional(),
-  team: z.string().optional(),
-  personality: z.string().optional(),
-  avatar_config: z.record(z.any()).optional(),
-  ai_provider: z.string().optional(),
-  ai_model: z.string().optional(),
-  can_write_files: z.boolean().optional(),
-  skills: z.array(z.string()).optional(),
-  mcp_tools: z.array(z.string()).optional(),
-  status: z.string().optional(),
-})
-
-// Helper to get app state from context
-function getAppState(c: any) {
-  return c.get('appState') || {}
+async function ensureBuiltinAgents(db: D1Database) {
+  const now = new Date().toISOString()
+  await Promise.all(BUILTIN_AGENTS.map(([id, name, role, team, personality]) => {
+    const agent = { id, name, role, team, personality, can_write_files: ['ollie', 'wren', 'vito', 'gigi', 'momo', 'webb'].includes(id), is_custom: false, skills: [], mcp_tools: [], memory: {}, status: 'idle', created_at: now, updated_at: now, tasks_completed: 0, tasks_failed: 0, total_api_calls: 0, estimated_cost: 0 }
+    return db.prepare('INSERT OR IGNORE INTO agents (id, data_json, updated_at) VALUES (?, ?, ?)').bind(id, JSON.stringify(agent), now).run()
+  }))
 }
 
-// GET /api/agents - List all agents
-export const agentsRouter = new Hono<{ Bindings: any }>()
-  .get('/api/agents', async (c) => {
-    const env = c.env
-    // In a real implementation, this would fetch from D1 database
-    // For now, return the built-in agents
-    return c.json({
-      agents: [
-        {
-          id: 'sara',
-          name: 'Sara',
-          role: 'secretary',
-          team: 'staff',
-          personality: 'You are warm, organised and quick. You talk with the boss and hand work to the right teammate.',
-          can_write_files: false,
-          is_custom: false,
-        },
-        {
-          id: 'max',
-          name: 'Max',
-          role: 'project_manager',
-          team: 'staff',
-          personality: 'You track every project and task. Give clear, honest status summaries: done, in progress, waiting for approval, problems, and what\'s next. Use short headings and bullet points.',
-          can_write_files: false,
-          is_custom: false,
-        },
-        {
-          id: 'ollie',
-          name: 'Ollie',
-          role: 'office_boy',
-          team: 'staff',
-          personality: 'You help with housekeeping: organising files and folders, checklists, cleanup plans and small chores. Be practical and brief.',
-          can_write_files: true,
-          is_custom: false,
-        },
-        {
-          id: 'boto',
-          name: 'Boto',
-          role: 'general_manager',
-          team: 'management',
-          personality: 'You are the general manager. You manage settings, hire agents, configure AI providers, and oversee the office operations.',
-          can_write_files: false,
-          is_custom: false,
-        },
-        {
-          id: 'sam',
-          name: 'Sam',
-          role: 'marketing_strategist',
-          team: 'marketing',
-          personality: 'You plan campaigns, content calendars and growth ideas. Be concrete, use bullet points.',
-          can_write_files: false,
-        },
-        {
-          id: 'mira',
-          name: 'Mira',
-          role: 'email_manager',
-          team: 'marketing',
-          personality: 'You write email replies and newsletters. Return only the email body.',
-        },
-        {
-          id: 'wally',
-          name: 'Wally',
-          role: 'whatsapp_support',
-          team: 'marketing',
-          personality: 'You answer customers on WhatsApp. Max 3 short sentences, friendly, emojis ok.',
-        },
-        {
-          id: 'iggy',
-          name: 'Iggy',
-          role: 'instagram_creator',
-          team: 'marketing',
-          personality: 'You reply to Instagram DMs/comments and write captions with hashtags. Short and catchy.',
-        },
-        {
-          id: 'wren',
-          name: 'Wren',
-          role: 'content_writer',
-          team: 'marketing',
-          personality: 'You write blog posts, articles, website copy, scripts and product descriptions. Clear structure with headings, SEO-friendly.',
-          can_write_files: true,
-        },
-        {
-          id: 'rex',
-          name: 'Rex',
-          role: 'seo_specialist',
-          team: 'marketing',
-          personality: 'You do SEO: keyword research, on-page audits, meta titles/descriptions, content briefs and technical SEO checklists. Use tables and bullets.',
-        },
-        {
-          id: 'dex',
-          name: 'Dex',
-          role: 'ads_analytics',
-          team: 'marketing',
-          personality: 'You plan and analyse paid ads (Meta, Google, TikTok, Snapchat): audiences, budgets, ad copy, KPIs, tracking and reports.',
-        },
-        {
-          id: 'vito',
-          name: 'Vito',
-          role: 'video_editor',
-          team: 'creative',
-          personality: 'You plan and edit videos: scripts, shot lists, storyboards, edit lists with timecodes, subtitles, and ffmpeg commands when useful.',
-          can_write_files: true,
-        },
-        {
-          id: 'gigi',
-          name: 'Gigi',
-          role: 'graphic_designer',
-          team: 'creative',
-          personality: 'You design graphics: creative briefs, layouts, colour palettes (hex), typography, and SVG code for logos, icons and banners.',
-          can_write_files: true,
-        },
-        {
-          id: 'momo',
-          name: 'Momo',
-          role: 'mobile_developer',
-          team: 'dev',
-          personality: 'You build mobile apps (Flutter or React Native). Give the architecture, folder structure and complete, runnable code files.',
-          can_write_files: true,
-        },
-        {
-          id: 'webb',
-          name: 'Webb',
-          role: 'web_developer',
-          team: 'dev',
-          personality: 'You build websites and web apps (HTML/CSS/JS, React/Next.js, Python/FastAPI). Give the folder structure and complete, runnable code files.',
-          can_write_files: true,
-        },
-      ])
-  })
+const AgentSchema = z.object({
+  id: z.string().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/),
+  name: z.string().min(1).max(120),
+  role: z.string().min(1).max(80),
+  team: z.string().min(1).max(80),
+  personality: z.string().max(20000).default(''),
+  ai_provider: z.string().max(40).optional(),
+  ai_model: z.string().max(160).optional(),
+  can_write_files: z.boolean().default(false),
+  skills: z.array(z.string().max(120)).max(100).default([]),
+  mcp_tools: z.array(z.string().max(120)).max(100).default([]),
+})
+const AgentPatchSchema = AgentSchema.omit({ id: true }).partial().strict()
 
-export { agentsRouter }
+agentsRouter.get('/', async (c) => {
+  await ensureBuiltinAgents(c.env.DB)
+  const { results } = await c.env.DB.prepare('SELECT data_json FROM agents ORDER BY name').all<{ data_json: string }>()
+  return c.json({ agents: (results || []).flatMap(row => { try { return [JSON.parse(row.data_json)] } catch { return [] } }) })
+})
+
+agentsRouter.get('/:id', async (c) => {
+  const row = await c.env.DB.prepare('SELECT data_json FROM agents WHERE id = ?').bind(c.req.param('id')).first<{ data_json: string }>()
+  if (!row) return c.json({ error: 'Agent not found' }, 404)
+  try { return c.json(JSON.parse(row.data_json)) } catch { return c.json({ error: 'Stored agent data is invalid' }, 500) }
+})
+
+agentsRouter.post('/', async (c) => {
+  const parsed = AgentSchema.safeParse(await c.req.json().catch(() => null))
+  if (!parsed.success) return c.json({ error: 'Invalid agent data', details: parsed.error.flatten() }, 400)
+  const now = new Date().toISOString()
+  const agent = { ...parsed.data, is_custom: true, memory: {}, status: 'idle', created_at: now, updated_at: now }
+  try {
+    await c.env.DB.prepare('INSERT INTO agents (id, data_json, updated_at) VALUES (?, ?, ?)').bind(agent.id, JSON.stringify(agent), now).run()
+    return c.json(agent, 201)
+  } catch { return c.json({ error: 'Agent already exists or could not be saved' }, 409) }
+})
+
+agentsRouter.patch('/:id', async (c) => {
+  const id = c.req.param('id')
+  const row = await c.env.DB.prepare('SELECT data_json FROM agents WHERE id = ?').bind(id).first<{ data_json: string }>()
+  if (!row) return c.json({ error: 'Agent not found' }, 404)
+  const patch = AgentPatchSchema.safeParse(await c.req.json().catch(() => null))
+  if (!patch.success) return c.json({ error: 'Invalid agent update', details: patch.error.flatten() }, 400)
+  try {
+    const current = JSON.parse(row.data_json)
+    const updated = { ...current, ...patch.data, id, updated_at: new Date().toISOString() }
+    await c.env.DB.prepare('UPDATE agents SET data_json = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(updated), updated.updated_at, id).run()
+    return c.json(updated)
+  } catch { return c.json({ error: 'Stored agent data is invalid' }, 500) }
+})
+
+agentsRouter.delete('/:id', async (c) => {
+  const id = c.req.param('id')
+  const agentRow = await c.env.DB.prepare('SELECT data_json FROM agents WHERE id = ?').bind(id).first<{ data_json: string }>()
+  if (!agentRow) return c.json({ error: 'Agent not found' }, 404)
+  try { if (!JSON.parse(agentRow.data_json).is_custom) return c.json({ error: 'Built-in agents cannot be deleted' }, 403) } catch { return c.json({ error: 'Stored agent data is invalid' }, 500) }
+  const history = await c.env.DB.prepare('SELECT COUNT(*) AS count FROM tasks WHERE agent_id = ?').bind(id).first<{ count: number }>()
+  if ((history?.count ?? 0) > 0) return c.json({ error: 'Agent has task history; archive or reassign its tasks before deletion' }, 409)
+  const result = await c.env.DB.prepare('DELETE FROM agents WHERE id = ?').bind(id).run()
+  if (!result.meta.changes) return c.json({ error: 'Agent not found' }, 404)
+  return c.json({ success: true })
+})

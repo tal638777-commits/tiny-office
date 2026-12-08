@@ -1,38 +1,36 @@
 import { Hono } from 'hono'
-import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
+import type { Env } from '../types/env'
 
-export const settingsRouter = new Hono()
+export const settingsRouter = new Hono<{ Bindings: Env }>()
+const SettingsSchema = z.object({
+  key: z.string().min(1).max(128),
+  value: z.string().max(10000),
+}).strict()
 
-// GET /api/settings - Get settings (with secrets masked)
-export const settingsRouter = new Hono()
-  .get('/api/settings', async (c) => {
-    // Return masked settings
-    return c.json({
-      ai_providers: {},
-      default_provider: 'openai',
-      brand_profile: 'We are a friendly company. Tone: warm, short, helpful. Reply in the customer\'s language.',
-      auto_send: false,
-      pm_review: true,
-      coffee_seconds: 12,
-      parallel_calls: 3,
-      projects_dir: './projects',
-    })
-  })
-  .post('/api/settings', async (c) => {
-    const body = await c.req.json()
-    // Save settings to D1
-    return c.json({ message: 'Settings saved', settings: {} })
-  })
-  .get('/api/models', async (c) => {
-    const provider = c.req.query('provider') || 'openai'
-    return c.json({ models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-3.5-turbo'] })
-  })
-  .post('/api/test/:what', async (c) => {
-    const what = c.req.param('what')
-    return c.json({ success: true, provider: what })
-  })
-  .post('/api/pull', async (c) => {
-    const body = await c.req.json().catch(() => ({}))
-    return c.json({ success: true, message: 'Model pulled' })
-  })
+settingsRouter.get('/', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT key, value FROM settings ORDER BY key').all()
+  return c.json({ settings: (results || []).reduce((acc, row) => { acc[row.key] = row.value; return acc }, {} as Record<string, string>) })
+})
+
+settingsRouter.get('/:key', async (c) => {
+  const row = await c.env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(c.req.param('key')).first<{ value: string }>()
+  if (!row) return c.json({ error: 'Setting not found' }, 404)
+  return c.json({ key: c.req.param('key'), value: row.value })
+})
+
+settingsRouter.put('/:key', async (c) => {
+  const parsed = SettingsSchema.safeParse(await c.req.json().catch(() => null))
+  if (!parsed.success) return c.json({ error: 'Invalid setting data', details: parsed.error.flatten() }, 400)
+  const key = c.req.param('key')
+  if (key !== parsed.data.key) return c.json({ error: 'Key mismatch' }, 400)
+  await c.env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').bind(key, parsed.data.value).run()
+  return c.json({ key, value: parsed.data.value })
+})
+
+settingsRouter.delete('/:key', async (c) => {
+  const key = c.req.param('key')
+  const result = await c.env.DB.prepare('DELETE FROM settings WHERE key = ?').bind(key).run()
+  if (!result.meta.changes) return c.json({ error: 'Setting not found' }, 404)
+  return c.json({ success: true })
+})
