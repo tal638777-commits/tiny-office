@@ -42,7 +42,7 @@ Team Hearth/android/
 Thumbs.db
 .obsidian/
 .playwright-mcp/
-/*.png
+*.png
 
 # Scratch & IDE
 scratch/
