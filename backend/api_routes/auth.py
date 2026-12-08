@@ -3,6 +3,8 @@
 Handles admin password setup and login. All endpoints require admin authentication
 except the initial setup (when no admin password is configured yet).
 """
+import time
+from collections import defaultdict
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from typing import Optional
@@ -10,6 +12,26 @@ from typing import Optional
 from ..auth import require_admin, hash_password, verify_password
 
 router = APIRouter()
+
+# Simple in-memory rate limiter: {ip: [timestamps]}
+_login_attempts: dict[str, list[float]] = defaultdict(list)
+_RATE_LIMIT_WINDOW = 60.0  # seconds
+_RATE_LIMIT_MAX = 5  # attempts per window
+
+
+def _check_rate_limit(request: Request) -> None:
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    window_start = now - _RATE_LIMIT_WINDOW
+    attempts = _login_attempts[client_ip]
+    # Remove old attempts outside the window
+    _login_attempts[client_ip] = [t for t in attempts if t > window_start]
+    if len(_login_attempts[client_ip]) >= _RATE_LIMIT_MAX:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many login attempts. Please try again later.",
+        )
+    _login_attempts[client_ip].append(now)
 
 
 class AdminSetup(BaseModel):
@@ -64,6 +86,8 @@ async def auth_setup(data: AdminSetup, request: Request):
 @router.post("/api/auth/login", response_model=AdminToken)
 async def auth_login(data: AdminLogin, request: Request):
     """Login with admin password and receive a bearer token."""
+    _check_rate_limit(request)
+
     settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -74,7 +98,7 @@ async def auth_login(data: AdminLogin, request: Request):
         )
 
     if not verify_password(data.password, settings.admin_password_hash):
-        raise HTTPException(status_code=401, detail="Invalid password")
+        raise HTTPException(status_code=401, detail="Invalid credentials")
 
     # Return the password hash as the token (simple bearer token approach)
     # In production, consider using JWT with expiration
