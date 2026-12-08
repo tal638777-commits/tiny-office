@@ -1,6 +1,6 @@
 """Authentication utilities for Tiny Office."""
 from passlib.context import CryptContext
-from jose import jwt
+import jwt
 import os
 from datetime import datetime, timezone, timedelta
 from fastapi import HTTPException, Request, Depends, status
@@ -45,7 +45,7 @@ def decode_token(token: str) -> dict | None:
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         return payload
-    except jwt.JWTError:
+    except jwt.PyJWTError:
         return None
 
 
@@ -59,7 +59,7 @@ async def get_current_user(
     try:
         payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         return payload
-    except jwt.JWTError:
+    except jwt.PyJWTError:
         return None
 
 
