@@ -3,6 +3,7 @@
 # - APP_USERNAME / APP_PASSWORD: HTTP Basic auth for Tiny Office AI UI and API.
 # - APP_SECRET_KEY: required to encrypt provider API keys entered in Settings UI.
 # - JWT_SECRET: required for Virtual Office session tokens (must be stable across deploys).
+# - ADMIN_SETUP_TOKEN: required to protect initial admin password setup.
 # Set these in the Render Dashboard → Environment page for each service.
 services:
   - type: web
