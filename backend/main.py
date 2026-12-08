@@ -3,6 +3,7 @@ import os
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
+from datetime import datetime
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,7 +16,15 @@ from .storage.backup_manager import BackupManager
 from .agents.manager import AgentManager
 from .agents.general_manager import GeneralManager
 from .agents.collaboration import CollaborationManager
-from .api_routes import main_router, agents_router, tasks_router, projects_router, settings_router, health_router, auth_router
+from .api_routes import (
+    main_router,
+    agents_router,
+    tasks_router,
+    projects_router,
+    settings_router,
+    health_router,
+    auth_router,
+)
 
 # Load environment variables
 load_dotenv()
@@ -23,7 +32,7 @@ load_dotenv()
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger(__name__)
 
@@ -127,7 +136,12 @@ def create_app() -> FastAPI:
     allowed_origins = os.getenv("ALLOWED_ORIGINS", "").split(",")
     if not allowed_origins or allowed_origins == [""]:
         # Default to allowing only same-origin and localhost for development
-        allowed_origins = ["http://localhost:3000", "http://localhost:8000", "http://127.0.0.1:3000", "http://127.0.0.1:8000"]
+        allowed_origins = [
+            "http://localhost:3000",
+            "http://localhost:8000",
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:8000",
+        ]
 
     app.add_middleware(
         CORSMiddleware,
@@ -153,4 +167,5 @@ app = create_app()
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)
