@@ -59,7 +59,7 @@ async def get_agent(agent_id: str, request: Request):
 
 
 @router.post("/api/agents")
-async def create_agent(agent_data: AgentCreate, admin: bool = Depends(require_admin), request: Request):
+async def create_agent(agent_data: AgentCreate, request: Request, _: bool = Depends(require_admin)):
     agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -91,7 +91,7 @@ async def create_agent(agent_data: AgentCreate, admin: bool = Depends(require_ad
 
 
 @router.patch("/api/agents/{agent_id}")
-async def update_agent(agent_id: str, updates: AgentUpdate, admin: bool = Depends(require_admin), request: Request):
+async def update_agent(agent_id: str, updates: AgentUpdate, request: Request, _: bool = Depends(require_admin)):
     agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -116,7 +116,7 @@ async def update_agent(agent_id: str, updates: AgentUpdate, admin: bool = Depend
 
 
 @router.delete("/api/agents/{agent_id}")
-async def delete_agent(agent_id: str, admin: bool = Depends(require_admin), request: Request):
+async def delete_agent(agent_id: str, request: Request, _: bool = Depends(require_admin)):
     agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -153,7 +153,7 @@ async def get_agent_chat(agent_id: str, limit: int = 50, request: Request):
 
 
 @router.post("/api/agents/{agent_id}/pause")
-async def pause_agent(agent_id: str, admin: bool = Depends(require_admin), request: Request):
+async def pause_agent(agent_id: str, request: Request, _: bool = Depends(require_admin)):
     agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -164,7 +164,7 @@ async def pause_agent(agent_id: str, admin: bool = Depends(require_admin), reque
 
 
 @router.post("/api/agents/{agent_id}/resume")
-async def resume_agent(agent_id: str, admin: bool = Depends(require_admin), request: Request):
+async def resume_agent(agent_id: str, request: Request, _: bool = Depends(require_admin)):
     agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
