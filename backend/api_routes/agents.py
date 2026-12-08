@@ -7,13 +7,6 @@ from ..auth import require_admin
 
 router = APIRouter()
 
-app_state = {}
-
-
-def set_app_state(state: dict):
-    global app_state
-    app_state = state
-
 
 class AgentCreate(BaseModel):
     id: str
@@ -44,35 +37,35 @@ class AgentUpdate(BaseModel):
 
 
 @router.get("/api/agents")
-async def list_agents():
-    agent_manager = app_state.get("agent_manager")
+async def list_agents(request: Request):
+    agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
     return agent_manager.list_agents()
 
 
 @router.get("/api/agents/{agent_id}")
-async def get_agent(agent_id: str):
-    agent_manager = app_state.get("agent_manager")
+async def get_agent(agent_id: str, request: Request):
+    agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     agent = agent_manager.get_agent(agent_id)
     if not agent:
         raise HTTPException(status_code=404, detail="Agent not found")
-    
+
     stats = agent_manager.get_agent_stats(agent_id)
     return stats
 
 
 @router.post("/api/agents")
-async def create_agent(agent_data: AgentCreate, admin: bool = Depends(require_admin)):
-    agent_manager = app_state.get("agent_manager")
+async def create_agent(agent_data: AgentCreate, admin: bool = Depends(require_admin), request: Request):
+    agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     from ..models.agent import Agent, AgentRole, AgentTeam
-    
+
     try:
         agent = Agent(
             id=agent_data.id,
@@ -90,21 +83,21 @@ async def create_agent(agent_data: AgentCreate, admin: bool = Depends(require_ad
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    
+
     if not agent_manager.add_custom_agent(agent):
         raise HTTPException(status_code=400, detail="Agent ID already exists")
-    
+
     return agent.to_dict()
 
 
 @router.patch("/api/agents/{agent_id}")
-async def update_agent(agent_id: str, updates: AgentUpdate, admin: bool = Depends(require_admin)):
-    agent_manager = app_state.get("agent_manager")
+async def update_agent(agent_id: str, updates: AgentUpdate, admin: bool = Depends(require_admin), request: Request):
+    agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     update_dict = updates.model_dump(exclude_unset=True)
-    
+
     # Convert enums if present
     if "role" in update_dict:
         from ..models.agent import AgentRole
@@ -114,32 +107,32 @@ async def update_agent(agent_id: str, updates: AgentUpdate, admin: bool = Depend
         update_dict["team"] = AgentTeam(update_dict["team"])
     if "status" in update_dict:
         update_dict["status"] = update_dict["status"]
-    
+
     if not agent_manager.update_agent(agent_id, update_dict):
         raise HTTPException(status_code=404, detail="Agent not found or cannot update built-in agent")
-    
+
     agent = agent_manager.get_agent(agent_id)
     return agent.to_dict()
 
 
 @router.delete("/api/agents/{agent_id}")
-async def delete_agent(agent_id: str, admin: bool = Depends(require_admin)):
-    agent_manager = app_state.get("agent_manager")
+async def delete_agent(agent_id: str, admin: bool = Depends(require_admin), request: Request):
+    agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     if not agent_manager.remove_agent(agent_id):
         raise HTTPException(status_code=404, detail="Agent not found or cannot delete built-in agent")
-    
+
     return {"success": True}
 
 
 @router.get("/api/agents/{agent_id}/stats")
-async def get_agent_stats(agent_id: str):
-    agent_manager = app_state.get("agent_manager")
+async def get_agent_stats(agent_id: str, request: Request):
+    agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     stats = agent_manager.get_agent_stats(agent_id)
     if not stats:
         raise HTTPException(status_code=404, detail="Agent not found")
@@ -147,35 +140,35 @@ async def get_agent_stats(agent_id: str):
 
 
 @router.get("/api/agents/{agent_id}/chat")
-async def get_agent_chat(agent_id: str, limit: int = 50):
-    agent_manager = app_state.get("agent_manager")
+async def get_agent_chat(agent_id: str, limit: int = 50, request: Request):
+    agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     agent = agent_manager.get_agent(agent_id)
     if not agent:
         raise HTTPException(status_code=404, detail="Agent not found")
-    
+
     return agent_manager.get_chat_history(agent_id, limit)
 
 
 @router.post("/api/agents/{agent_id}/pause")
-async def pause_agent(agent_id: str, admin: bool = Depends(require_admin)):
-    agent_manager = app_state.get("agent_manager")
+async def pause_agent(agent_id: str, admin: bool = Depends(require_admin), request: Request):
+    agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     if not agent_manager.update_agent(agent_id, {"status": "paused"}):
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"success": True}
 
 
 @router.post("/api/agents/{agent_id}/resume")
-async def resume_agent(agent_id: str, admin: bool = Depends(require_admin)):
-    agent_manager = app_state.get("agent_manager")
+async def resume_agent(agent_id: str, admin: bool = Depends(require_admin), request: Request):
+    agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     if not agent_manager.update_agent(agent_id, {"status": "idle"}):
         raise HTTPException(status_code=404, detail="Agent not found")
     return {"success": True}
