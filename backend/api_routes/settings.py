@@ -110,7 +110,7 @@ async def test_connection(what: str, request: Request, admin: bool = Depends(req
 
 
 @router.post("/api/pull")
-async def pull_model(model: str = "", request: Request, admin: bool = Depends(require_admin)):
+async def pull_model(request: Request, model: str = "", admin: bool = Depends(require_admin)):
     settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")
