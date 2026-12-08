@@ -1,23 +1,18 @@
 import { Toaster as Sonner } from "sonner";
+import { cn } from "@/lib/utils";
 
-type ToasterProps = React.ComponentProps<typeof Sonner>;
-
-const Toaster = ({ ...props }: ToasterProps) => {
-  return (
-    <Sonner
-      className="toaster group"
-      toastOptions={{
-        classNames: {
-          toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
-        },
-      }}
-      {...props}
-    />
-  );
-};
-
+const Toaster = () => (
+  <Sonner
+    theme="system"
+    className={cn("toaster group", "group-data-[sonner-toast]:bg-background group-data-[sonner-toast]:border-border group-data-[sonner-toast]:text-foreground")}
+    toastOptions={
+      classNames: {
+        toast: "group bg-background border-border text-foreground",
+        description: "text-muted-foreground",
+        actionButton: "bg-primary text-primary-foreground",
+        cancelButton: "bg-muted text-muted-foreground",
+      },
+    }
+  />
+);
 export { Toaster };
