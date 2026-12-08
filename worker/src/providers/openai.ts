@@ -2,7 +2,7 @@ import { AIProvider, AIResponse } from './base'
 
 export class OpenAIProvider {
   provider_name = 'openai'
-  
+
   PRICING: Record<string, { prompt: number; completion: number }> = {
     'gpt-4o': { prompt: 0.005, completion: 0.015 },
     'gpt-4o-mini': { prompt: 0.00015, completion: 0.0006 },
@@ -27,7 +27,7 @@ export class OpenAIProvider {
     temperature?: number
     json_mode?: boolean
   } = {}): Promise<{ content: string; usage?: { prompt_tokens: number; completion_tokens: number }; model: string; provider: string; cost_estimate: number }> {
-    const messages = [
+    const formattedMessages = [
       ...(system ? [{ role: 'system', content: system }] : []),
       ...messages.map(m => ({ role: m.role, content: m.content }))
     ]
@@ -40,7 +40,7 @@ export class OpenAIProvider {
       },
       body: JSON.stringify({
         model: this.model,
-        messages: messages.map(m => ({ role: m.role, content: m.content })),
+        messages: formattedMessages,
         max_tokens: options.max_tokens || 2500,
         temperature: options.temperature ?? 0.7,
         response_format: options.json_mode ? { type: 'json_object' } : undefined,
@@ -94,25 +94,5 @@ export class OpenAIProvider {
   estimate_cost(prompt_tokens: number, completion_tokens: number): number {
     const pricing = this.PRICING[this.model] || { prompt: 0.001, completion: 0.002 }
     return (prompt_tokens / 1000 * pricing.prompt) + (completion_tokens / 1000 * pricing.completion)
-  }
-
-  // Pricing per 1K tokens (USD)
-  PRICING: Record<string, { prompt: number; completion: number }> = {
-    'gpt-4o': { prompt: 0.005, completion: 0.015 },
-    'gpt-4o-mini': { prompt: 0.00015, completion: 0.0006 },
-    'gpt-4-turbo': { prompt: 0.01, completion: 0.03 },
-    'gpt-3.5-turbo': { prompt: 0.0005, completion: 0.0015 },
-    'o1-preview': { prompt: 0.015, completion: 0.06 },
-    'o1-mini': { prompt: 0.003, completion: 0.012 },
-  }
-
-  private api_key: string
-  private base_url: string
-  model: string
-
-  constructor(config: { api_key: string; base_url: string; model: string }) {
-    this.api_key = config.api_key
-    this.base_url = config.base_url || 'https://api.openai.com/v1'
-    this.model = config.model
   }
 }
