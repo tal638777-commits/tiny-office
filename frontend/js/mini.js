@@ -1,3 +1,4 @@
+/* global console, document, window, navigator, require, ipcRenderer */
 // Mini chat window for Electron
 const { ipcRenderer } = require('electron');
 
