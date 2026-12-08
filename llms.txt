@@ -1,15 +1,43 @@
-# Tiny Office
+# Tiny Office - LLM Context
 
-> Tiny Office is a self-hosted, open-source multi-agent AI application that runs a virtual digital agency as a 3D office. An AI secretary (Sara) routes plain-language requests to specialist AI agents (web developer, mobile app developer, graphic designer, content writer, SEO specialist, ads specialist, video editor, email/WhatsApp/Instagram support). An AI project manager (Max) briefs agents, reviews their work with a score and requests one revision when needed. Agents write real files into per-project folders. Built with Python (FastAPI) and three.js; works with Ollama (local or cloud), OpenAI ChatGPT, Anthropic Claude, Google Gemini, DeepSeek and Alibaba Qwen, selectable per agent.
+## Project Summary
 
-## Docs
-- [README](README.md): features, quick start, configuration, REST API, FAQ
-- [Environment variables](.env.example): every setting with defaults
+Tiny Office is a virtual office platform for small teams with:
+- Electron desktop app with bundled Express/Socket.IO backend
+- Real-time presence, chat, WebRTC screen sharing, remote control
+- Collaborative tools: Tasks, Projects, Calendar, Whiteboard
+- 3D office (Three.js) with procedural furniture
+- Google Drive file uploads
+- Cloudflare Worker API for agent orchestration
 
-## Key facts
-- Run: `pip install -r requirements.txt && uvicorn app:app --port 8000`, open http://localhost:8000
-- Storage: JSON files (data.json, settings.json, team.json) and a projects/ folder; no database
-- Views: 3D office, kanban board, per-project timeline, wall calendar, project archive with auto README
-- Extensible: create new offices (4 desks each) and hire custom agents with a 3D avatar, prompt, file-writing permission and AI model
-- Channels: web dashboard, email (IMAP/SMTP), WhatsApp Cloud API, Instagram Graph API, with human approval before sending by default
-- API docs: http://localhost:8000/docs (OpenAPI)
+## Key Technologies
+
+- Electron 35, Node 20, Express 4, Socket.IO 4
+- React 19, Vite 8, Tailwind 4, Radix UI
+- SQLite (local) / Turso libSQL (cloud)
+- Cloudflare Workers (Hono), D1 Database
+- WebRTC mesh for screen sharing
+
+## Architecture
+
+```
+Electron App -> Frontend (localhost:3000) -> Backend (local or Render)
+                    |
+                    -> Socket.IO (presence, chat, WebRTC signaling)
+                    -> REST API (auth, files, tasks, projects, calendar, whiteboard)
+
+Cloudflare Worker -> D1 Database -> Agent orchestration API
+```
+
+## Important Files
+
+- `main.js` - Electron entry, window management, IPC
+- `backend/server.js` - Express + Socket.IO server
+- `backend/socket.js` - Real-time signaling
+- `backend/database.js` - Database layer
+- `backend/config-store.js` - Encrypted config
+- `frontend/js/app.js` - Vanilla frontend
+- `Team Hearth/src/main.tsx` - React frontend
+- `worker/src/index.ts` - Worker API
+- `render.yaml` - Render Blueprint
+- `wrangler.toml` - Worker config

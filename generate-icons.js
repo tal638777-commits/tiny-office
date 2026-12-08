@@ -1,65 +1,64 @@
-const { Jimp } = require('jimp');
-const pngToIco = require('png-to-ico').default || require('png-to-ico');
 const fs = require('fs');
 const path = require('path');
+const { createCanvas } = require('canvas');
 
-const srcPath = 'C:\\Users\\Pradhuman\\Downloads\\ChatGPT Image Jul 2, 2026, 01_39_23 AM.png';
-const destDir = path.join(__dirname, 'frontend', 'assets');
+const sizes = [16, 24, 32, 48, 64, 128, 256];
+const outputDir = path.join(__dirname, 'frontend', 'assets');
 
-async function main() {
-  console.log('Processing source image:', srcPath);
-  
-  if (!fs.existsSync(srcPath)) {
-    console.error('Source image does not exist!');
-    process.exit(1);
-  }
-
-  // Create destination directory if not exists
-  if (!fs.existsSync(destDir)) {
-    fs.mkdirSync(destDir, { recursive: true });
-  }
-
-  const sizes = [16, 24, 32, 48, 64, 128, 256, 512];
-  const pngPaths = [];
-
-  // 1. Resize and save PNGs for each required size
-  for (const size of sizes) {
-    const img = await Jimp.read(srcPath);
-    img.resize({ w: size, h: size });
-    
-    let destName = `icon-${size}.png`;
-    if (size === 512) {
-      destName = 'icon.png'; // Primary 512x512 icon
-    }
-    
-    const destPath = path.join(destDir, destName);
-    await img.write(destPath);
-    console.log(`Saved: ${destPath} (${size}x${size})`);
-    
-    // Windows ICO file format only supports up to 256x256 pixels.
-    // Exclude 512x512 to prevent NSIS "invalid icon file size" abort error.
-    if (size < 512) {
-      pngPaths.push(destPath);
-    }
-  }
-
-  // 2. Generate icon.ico containing all sizes (using png-to-ico)
-  console.log('Generating Windows icon.ico...');
-  try {
-    const icoBuffer = await pngToIco(pngPaths);
-    const icoPath = path.join(destDir, 'icon.ico');
-    fs.writeFileSync(icoPath, icoBuffer);
-    console.log(`Saved: ${icoPath}`);
-  } catch (err) {
-    console.error('Failed to generate icon.ico:', err.message);
-  }
-
-  // 3. (REMOVED) Overwriting office.png with the new icon is incorrect, 
-  // as office.png is the visual room layout backdrop and must be preserved.
-
-  console.log('Icon generation completed successfully!');
+if (!fs.existsSync(outputDir)) {
+  fs.mkdirSync(outputDir, { recursive: true });
 }
 
-main().catch(err => {
-  console.error('Error running icon generation:', err.message);
+function drawIcon(size) {
+  const canvas = createCanvas(size, size);
+  const ctx = canvas.getContext('2d');
+  
+  const gradient = ctx.createLinearGradient(0, 0, size, size);
+  gradient.addColorStop(0, '#6366f1');
+  gradient.addColorStop(1, '#8b5cf6');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  const buildingWidth = size * 0.6;
+  const buildingHeight = size * 0.7;
+  const x = (size - buildingWidth) / 2;
+  const y = (size - buildingHeight) / 2 + size * 0.1;
+  
+  ctx.fillRect(x, y, buildingWidth, buildingHeight);
+  
+  ctx.fillStyle = '#6366f1';
+  const windowSize = size * 0.08;
+  const gap = size * 0.03;
+  const cols = 3;
+  const rows = 4;
+  const startX = x + (buildingWidth - (cols * windowSize + (cols - 1) * gap)) / 2;
+  const startY = y + (buildingHeight - (rows * windowSize + (rows - 1) * gap)) / 2;
+  
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      ctx.fillRect(
+        startX + col * (windowSize + gap),
+        startY + row * (windowSize + gap),
+        windowSize,
+        windowSize
+      );
+    }
+  }
+  
+  return canvas;
+}
+
+sizes.forEach(size => {
+  const canvas = drawIcon(size);
+  const buffer = canvas.toBuffer('image/png');
+  fs.writeFileSync(path.join(outputDir, `icon-${size}.png`), buffer);
+  console.log(`Generated icon-${size}.png`);
 });
+
+const icoCanvas = drawIcon(256);
+const icoBuffer = icoCanvas.toBuffer('image/png');
+fs.writeFileSync(path.join(outputDir, 'icon.png'), icoBuffer);
+console.log('Generated icon.png');
+
+console.log('All icons generated!');
