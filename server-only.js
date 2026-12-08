@@ -1,5 +1,8 @@
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
-const { startServer } = require('./backend/server');
+const { app, server } = require('./backend/server');
 
 const PORT = process.env.PORT || 3000;
-startServer(PORT);
+
+server.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
