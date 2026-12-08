@@ -106,6 +106,22 @@ app.use((req, res, next) => {
   next();
 });
 
+// CSRF protection for state-changing requests
+const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+app.use((req, res, next) => {
+  if (!STATE_CHANGING_METHODS.has(req.method)) return next();
+  // Skip CSRF for API endpoints that use Bearer token authentication (stateless)
+  const auth = req.headers.authorization;
+  if (auth?.startsWith('Bearer ')) return next();
+  // For session-based auth, require CSRF token
+  const csrfToken = req.headers['x-csrf-token'] || req.headers['x-xsrf-token'];
+  const expectedToken = req.session?.csrfToken;
+  if (!csrfToken || !expectedToken || csrfToken !== expectedToken) {
+    return res.status(403).json({ error: 'CSRF token missing or invalid' });
+  }
+  next();
+});
+
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
 function authRequired(req, res, next) {
