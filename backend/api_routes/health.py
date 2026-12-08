@@ -6,12 +6,17 @@ from datetime import datetime
 router = APIRouter()
 
 
+def _get_state(request: Request, key: str, default=None):
+    """Safely get app.state attribute with a default."""
+    return getattr(request.app.state, key, default)
+
+
 @router.get("/api/health")
 async def health(request: Request):
     """Health check endpoint"""
-    agent_manager = request.app.state.agent_manager
-    general_manager = request.app.state.general_manager
-    project_storage = request.app.state.project_storage
+    agent_manager = _get_state(request, "agent_manager")
+    general_manager = _get_state(request, "general_manager")
+    project_storage = _get_state(request, "project_storage")
 
     checks = {
         "agent_manager": agent_manager is not None,
@@ -20,7 +25,7 @@ async def health(request: Request):
     }
 
     # Check AI providers
-    settings = request.app.state.settings
+    settings = _get_state(request, "settings")
     if settings:
         for name, config in settings.ai_providers.items():
             if config.enabled:
@@ -48,10 +53,10 @@ async def health(request: Request):
 @router.get("/api/health/detailed")
 async def detailed_health(request: Request):
     """Detailed health information"""
-    settings = request.app.state.settings
-    agent_manager = request.app.state.agent_manager
-    general_manager = request.app.state.general_manager
-    project_storage = request.app.state.project_storage
+    settings = _get_state(request, "settings")
+    agent_manager = _get_state(request, "agent_manager")
+    general_manager = _get_state(request, "general_manager")
+    project_storage = _get_state(request, "project_storage")
 
     return {
         "timestamp": datetime.now().isoformat(),
