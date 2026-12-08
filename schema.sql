@@ -15,14 +15,14 @@ CREATE TABLE IF NOT EXISTS agents (
     role TEXT NOT NULL,
     team TEXT NOT NULL,
     personality TEXT,
-    avatar_config TEXT, -- JSON
+    avatar_config TEXT,
     ai_provider TEXT,
     ai_model TEXT,
     can_write_files INTEGER DEFAULT 0,
     is_custom INTEGER DEFAULT 0,
-    skills TEXT, -- JSON array
-    mcp_tools TEXT, -- JSON array
-    memory TEXT, -- JSON
+    skills TEXT,
+    mcp_tools TEXT,
+    memory TEXT,
     status TEXT DEFAULT 'idle',
     current_task_id INTEGER,
     tasks_completed INTEGER DEFAULT 0,
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     text TEXT NOT NULL,
     project_slug TEXT,
     status TEXT DEFAULT 'pending',
-    meta TEXT, -- JSON
+    meta TEXT,
     assigned_at TEXT,
     started_at TEXT,
     delivered_at TEXT,
@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     review_feedback TEXT,
     revision_of INTEGER,
     parent_task_id INTEGER,
-    subtask_ids TEXT, -- JSON array
+    subtask_ids TEXT,
     api_calls INTEGER DEFAULT 0,
     prompt_tokens INTEGER DEFAULT 0,
     completion_tokens INTEGER DEFAULT 0,
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS chats (
     content TEXT NOT NULL,
     project_slug TEXT,
     task_id INTEGER,
-    meta TEXT, -- JSON
+    meta TEXT,
     created_at TEXT DEFAULT (datetime('now')),
     FOREIGN KEY (agent_id) REFERENCES agents(id)
 );
@@ -81,15 +81,15 @@ CREATE TABLE IF NOT EXISTS projects (
     name TEXT NOT NULL,
     description TEXT,
     url TEXT,
-    files TEXT, -- JSON
-    docs TEXT, -- JSON
-    task_log TEXT, -- JSON
-    meta TEXT, -- JSON
+    files TEXT,
+    docs TEXT,
+    task_log TEXT,
+    meta TEXT,
     created_at TEXT DEFAULT (datetime('now')),
     updated_at TEXT DEFAULT (datetime('now'))
 );
 
--- Project files table (for individual file access)
+-- Project files table
 CREATE TABLE IF NOT EXISTS project_files (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     project_slug TEXT NOT NULL,

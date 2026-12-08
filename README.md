@@ -44,11 +44,11 @@ across machines, you deploy the backend once (Render) and each person points the
 desktop app at that shared **Headquarters Address**.
 
 ```
-Desktop app (Electron) ──serves──> Frontend (localhost:3000)
-        │
-        └──connects to──> Backend (local OR your Render URL)
-                              ├── Express REST API + SQLite
-                              └── Socket.IO (presence, chat, WebRTC signaling)
+Desktop app (Electron) —serves—> Frontend (localhost:3000)
+       |
+       —connects to—> Backend (local OR your Render URL)
+                             — Express REST API + SQLite
+                             — Socket.IO (presence, chat, WebRTC signaling)
 ```
 
 ---
@@ -191,7 +191,7 @@ placeholder is used, so the office always renders.
 
 ## Remote control
 
-While someone shares their screen, others see a **🖱 Request Control** button on
+While someone shares their screen, others see a **🕱 Request Control** button on
 that screen's tile. The sharer gets an Allow/Deny prompt; once allowed, the
 controller's mouse and keyboard drive the sharer's machine. Press **Esc** (or
 **Release Control**) to stop; the sharer can hit **Stop** on the red banner.
@@ -225,7 +225,7 @@ npm run build:linux   # Linux AppImage
 - Secrets live only in `.env` (gitignored) and your Render env vars — never in the repo.
 - Login tokens are JWT-signed with your `JWT_SECRET`. Electron stores its
   verified Headquarters token encrypted with `safeStorage` when available;
-  the renderer currently also keeps its session token in local storage.
+  the web renderer keeps its session token in session storage (cleared when the tab is closed), while Electron persists its Headquarters token only through OS-backed safeStorage.
 - REST endpoints (`/api/users`, `/api/messages`, `/api/upload`) require a valid token.
 - CORS is restricted to `ALLOWED_ORIGINS`.
 - Chat content is rendered as text (no HTML/script injection).
@@ -279,4 +279,3 @@ ISC
 If you find this project helpful and want to support the creator, feel free to buy a coffee or leave a tip!
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z6M322N8OR)
-

@@ -25,9 +25,7 @@
         "repo": "virtual-office"
       }
     ],
-    "directories": {
-      "output": "dist"
-    },
+    "directories": { "output": "dist" },
     "files": [
       "main.js",
       "preload.js",
@@ -43,40 +41,21 @@
       "!**/*.map"
     ],
     "asar": true,
-    "asarUnpack": [
-      "**/*.node"
-    ],
+    "asarUnpack": ["**/*.node"],
     "win": {
       "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
       ],
       "icon": "frontend/assets/icon.ico"
     },
     "linux": {
-      "target": [
-        "AppImage",
-        "deb",
-        "rpm"
-      ],
+      "target": ["AppImage", "deb", "rpm"],
       "category": "Office",
       "icon": "frontend/assets/icon.png"
     },
     "mac": {
-      "target": [
-        "dmg",
-        "zip"
-      ],
+      "target": ["dmg", "zip"],
       "category": "public.app-category.productivity",
       "icon": "frontend/assets/icon.png"
     },
@@ -88,10 +67,7 @@
       "shortcutName": "Virtual Office"
     }
   },
-  "author": {
-    "name": "Pradhuman",
-    "email": "pradhuman@example.com"
-  },
+  "author": { "name": "Pradhuman", "email": "pradhuman@example.com" },
   "license": "ISC",
   "dependencies": {
     "@libsql/client": "^0.17.4",
@@ -108,16 +84,12 @@
     "sqlite3": "^5.1.7",
     "three": "^0.184.0"
   },
-  "engines": {
-    "node": "20.x"
-  },
+  "engines": { "node": "20.x" },
   "devDependencies": {
     "electron": "^35.0.0",
     "electron-builder": "^26.15.0",
     "jimp": "^1.6.1",
     "png-to-ico": "^3.0.1"
   },
-  "optionalDependencies": {
-    "@nut-tree-fork/nut-js": "^4.2.6"
-  }
+  "optionalDependencies": { "@nut-tree-fork/nut-js": "^4.2.6" }
 }

@@ -9,7 +9,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setShareSource: (id) => ipcRenderer.invoke('set-share-source', id),
   getOpenWindows: () => ipcRenderer.invoke('get-open-windows'),
   injectInput: (input) => ipcRenderer.invoke('inject-input', input),
-  // Pop-out (always-on-top) chat window.
   openMiniChat: () => ipcRenderer.invoke('open-mini-chat'),
   closeMiniChat: () => ipcRenderer.invoke('close-mini-chat'),
   showMainFromMini: () => ipcRenderer.invoke('show-main-window'),
@@ -19,10 +18,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
   downloadUpdate: () => ipcRenderer.invoke('download-update'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
-  onUpdaterEvent: (callback) => {
-    ipcRenderer.removeAllListeners('updater-event');
-    ipcRenderer.on('updater-event', (event, data) => callback(data));
-  },
+  onUpdaterEvent: (callback) => { ipcRenderer.removeAllListeners('updater-event'); ipcRenderer.on('updater-event', (event, data) => callback(data)); },
   getClientStats: () => ipcRenderer.invoke('get-client-stats'),
   hasNativeControlSupport: () => ipcRenderer.invoke('has-native-control-support')
 });
