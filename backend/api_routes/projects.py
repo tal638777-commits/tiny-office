@@ -2,6 +2,7 @@
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
@@ -90,7 +91,7 @@ async def update_project(slug: str, updates: Dict[str, Any], request: Request, _
         if hasattr(project, key) and key not in ("slug", "created_at"):
             setattr(project, key, value)
 
-    project.updated_at = project.updated_at.__class__.now()
+    project.updated_at = datetime.now(timezone.utc)
     project_storage.save_project(project)
 
     return project.to_dict()
@@ -178,7 +179,7 @@ async def save_extracted_files(request: Request, slug: str, _: bool = Depends(re
             saved_count += 1
 
     # Save project
-    project.updated_at = project.updated_at.__class__.now()
+    project.updated_at = datetime.now(timezone.utc)
     project_storage.save_project(project)
 
     # Clear processed extractions
