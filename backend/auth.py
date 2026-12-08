@@ -10,6 +10,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any
 
+from fastapi import HTTPException, Depends, Request
 from passlib.context import CryptContext
 from jose import JWTError, jwt
 
@@ -109,6 +110,26 @@ def verify_password_hash(plain_password: str, hashed_password: str) -> bool:
     return verify_password(plain_password, hashed_password)
 
 
+async def require_admin(request: Request) -> bool:
+    """FastAPI dependency to require admin authentication.
+
+    Validates the JWT bearer token and checks that the user has admin role.
+    """
+    auth = request.headers.get("authorization", "")
+    if not auth.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
+
+    token = auth[7:]
+    payload = decode_access_token(token)
+    if not payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+    if payload.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    return True
+
+
 __all__ = [
     "hash_password",
     "verify_password",
@@ -120,6 +141,7 @@ __all__ = [
     "clear_rate_limit",
     "get_password_hash",
     "verify_password_hash",
+    "require_admin",
     "ALGORITHM",
     "ACCESS_TOKEN_EXPIRE_MINUTES",
     "pwd_context",
