@@ -1,918 +1,368 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import type { Socket } from "socket.io-client";
-import {
-  ACCENT_OPTIONS,
-  BACKDROP_OPTIONS,
-  type CalendarEvent,
-  type ChatMessage,
-  type Project,
-  type Task,
-  type TeamFile,
-  type TeamUser,
-} from "./sample-data";
-import {
-  apiFetch,
-  connectSocket,
-  fmtTime,
-  getApiBase,
-  getDeviceId,
-  getToken,
-  loginRequest,
-  setHqAddress,
-  setToken,
-  toEvent,
-  toFile,
-  toProject,
-  toTask,
-  toTeamUser,
-  type BackendEvent,
-  type BackendFile,
-  type BackendMessage,
-  type BackendProject,
-  type BackendTask,
-  type BackendUser,
-} from "./api";
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+import { io, Socket } from "socket.io-client";
 
-export type ThemeMode = "light" | "dark" | "system";
-export type Density = "compact" | "comfortable";
-export type SidebarSide = "left" | "right";
-export type FontSize = "small" | "medium" | "large";
-export type UpdateChannel = "stable" | "beta" | "nightly";
-
-export interface NotificationChannel {
-  sound: boolean;
-  badge: boolean;
+interface User {
+  id: string;
+  username: string;
+  email?: string;
+  avatar?: string;
+  status: "online" | "offline";
+  designation?: string;
+  isAdmin?: boolean;
 }
 
-export interface NotificationPrefs {
-  dm: NotificationChannel;
-  mention: NotificationChannel;
-  taskAssigned: NotificationChannel;
-  incomingCall: NotificationChannel;
+interface Message {
+  id: string;
+  senderId: string;
+  senderName: string;
+  content: string;
+  timestamp: Date;
+  isOwn: boolean;
+  channel?: string;
 }
 
-export interface UserPreferences {
-  theme: ThemeMode;
-  accent: string;
-  density: Density;
-  sidebarPosition: SidebarSide;
-  sidebarPinned: boolean;
-  backdrop: string;
-  backdropImage: string;
-  officeTheme: string;
-  fontSize: FontSize;
-  notifications: NotificationPrefs;
+interface Task {
+  id: string;
+  title: string;
+  description?: string;
+  status: "todo" | "in_progress" | "review" | "done";
+  priority?: "Low" | "Medium" | "High";
+  dueDate?: string;
+  assignee?: string;
+  projectId?: string;
 }
 
-export const DEFAULT_PREFS: UserPreferences = {
-  theme: "dark",
-  accent: "indigo",
-  density: "comfortable",
-  sidebarPosition: "left",
-  sidebarPinned: true,
-  backdrop: "mesh",
-  backdropImage: "",
-  officeTheme: "aurora",
-  fontSize: "medium",
-  notifications: {
-    dm: { sound: true, badge: true },
-    mention: { sound: true, badge: true },
-    taskAssigned: { sound: false, badge: true },
-    incomingCall: { sound: true, badge: true },
-  },
-};
-
-export interface Session {
-  userId: string;
-  hqAddress: string;
+interface Project {
+  id: string;
+  name: string;
+  description?: string;
+  status: "active" | "completed" | "archived";
+  members?: User[];
 }
 
-export interface AdminConfig {
+interface Event {
+  id: string;
+  title: string;
+  date: string;
+  time?: string;
+  location?: string;
+}
+
+interface File {
+  id: string;
+  name: string;
+  size: number;
+  uploadedAt: string;
+  uploadedBy: string;
+}
+
+interface WhiteboardStroke {
+  points: { x: number; y: number }[];
+  color: string;
+  width: number;
+}
+
+interface CallState {
+  participants: { id: string; name: string }[];
+  muted: boolean;
+  videoOff: boolean;
+}
+
+interface AdminConfig {
   teamBackdrop: string;
-  teamBackdropImage: string;
-  googleDriveApiKey: string;
-  googleDriveClientId: string;
-  googleDriveConnected: boolean;
-  updateChannel: UpdateChannel;
+  teamBackdropImage?: string;
+  googleDrive?: {
+    clientId: string;
+    clientSecret: string;
+    refreshToken: string;
+    folderId: string;
+  };
 }
 
-export const DEFAULT_ADMIN_CONFIG: AdminConfig = {
-  teamBackdrop: "mesh",
-  teamBackdropImage: "",
-  googleDriveApiKey: "",
-  googleDriveClientId: "",
-  googleDriveConnected: false,
-  updateChannel: "stable",
-};
-
-export type ActiveView =
-  | "office"
-  | "chat"
-  | "call"
-  | "tasks"
-  | "projects"
-  | "calendar"
-  | "whiteboard"
-  | "files"
-  | "team"
-  | "integrations"
-  | "edith"
-  | "settings"
-  | "admin";
-
-interface AppContextValue {
-  session: Session | null;
-  currentUser: TeamUser | null;
-  users: TeamUser[];
-  messages: ChatMessage[];
-  // Direct-message threads, keyed by the *other* user's id.
-  dms: Record<string, ChatMessage[]>;
-  // Unread DM counts, keyed by the other user's id.
-  dmUnread: Record<string, number>;
+interface AppContextType {
+  currentUser: User | null;
+  users: User[];
+  messages: Message[];
   tasks: Task[];
   projects: Project[];
-  events: CalendarEvent[];
-  files: TeamFile[];
-  prefs: UserPreferences;
+  events: Event[];
+  files: File[];
+  whiteboardStrokes: { points: { x: number; y: number }[]; color: string; width: number }[];
+  callState: CallState;
   adminConfig: AdminConfig;
-  activeView: ActiveView;
-  activeChannel: string;
-  customizeOpen: boolean;
-  socket: Socket | null;
-  connected: boolean;
-  officeBackdrop: string | null;
-  // Live per-user telemetry for the profile panel: which view they're on and
-  // what desktop apps/windows they have open (Electron clients report these).
-  userActivity: Record<string, { view: string; label: string }>;
-  userApps: Record<string, string[]>;
-  canTurnOffVirtualOffice: boolean;
-  adminUserPermissions: Record<string, boolean>;
-  setUserShutdownPermission: (userId: string, granted: boolean) => Promise<void>;
-  turnOffVirtualOffice: () => Promise<void>;
-  login: (username: string, password: string, hq: string) => Promise<void>;
+  theme: "light" | "dark" | "system";
+  activeView: string;
+  setActiveView: (view: string) => void;
+  toggleTheme: () => void;
+  login: (username: string, password: string, serverUrl: string) => Promise<void>;
   logout: () => void;
-  setActiveView: (v: ActiveView) => void;
-  setActiveChannel: (c: string) => void;
-  setPrefs: (p: Partial<UserPreferences>) => void;
-  setAdminConfig: (c: Partial<AdminConfig>) => void;
-  setCustomizeOpen: (open: boolean) => void;
-  postMessage: (content: string, channel?: string) => void;
-  loadDm: (userId: string) => void;
-  postDm: (userId: string, content: string) => void;
-  markDmRead: (userId: string) => void;
-  moveTask: (id: string, status: Task["status"]) => void;
-  createTask: (input: { title: string; description?: string; assigneeId?: string; priority?: Task["priority"] }) => Promise<void>;
-  createProject: (input: { name: string; description?: string }) => Promise<void>;
-  deleteProject: (id: string) => Promise<void>;
-  createEvent: (input: { title: string; date: string; time?: string }) => Promise<void>;
-  deleteEvent: (id: string) => Promise<void>;
-  uploadFile: (file: File) => Promise<void>;
-  deleteFile: (id: string) => Promise<void>;
-  updateStatus: (message: string) => void;
+  sendMessage: (content: string, channel?: string) => void;
+  createTask: (task: Omit<Task, "id">) => void;
+  updateTask: (id: string, updates: Partial<Task>) => void;
+  deleteTask: (id: string) => void;
+  createProject: (project: Omit<Project, "id">) => void;
+  updateProject: (id: string, updates: Partial<Project>) => void;
+  deleteProject: (id: string) => void;
+  createEvent: (event: Omit<Event, "id">) => void;
+  uploadFile: (file: File) => void;
+  deleteFile: (id: string) => void;
+  addStroke: (stroke: { points: { x: number; y: number }[]; color: string; width: number }) => void;
+  clearWhiteboard: () => void;
+  toggleMic: () => void;
+  toggleVideo: () => void;
+  leaveCall: () => void;
+  shareScreen: () => void;
+  sendEdithMessage: (content: string) => void;
+  edithMessages: { id: string; role: "user" | "assistant"; content: string; timestamp: Date }[];
+  edithLoading: boolean;
+  inviteUser: (email: string) => void;
+  removeUser: (id: string) => void;
+  updateUserRole: (id: string, role: string) => void;
+  updateProfile: (data: { username?: string; avatar?: string }) => void;
+  changePassword: (current: string, newPass: string) => void;
+  updateAdminConfig: (config: Partial<AdminConfig>) => Promise<void>;
+  testGoogleDrive: () => Promise<void>;
+  testIntegration: (id: string) => Promise<void>;
 }
 
-// Human labels for the view we broadcast to teammates via activity_update.
-const VIEW_LABELS: Record<ActiveView, string> = {
-  office: "In the office",
-  chat: "Team chat",
-  call: "In a call",
-  tasks: "Tasks board",
-  projects: "Projects",
-  calendar: "Calendar",
-  whiteboard: "Whiteboard",
-  files: "Files",
-  team: "Team",
-  integrations: "Integrations",
-  edith: "Edith AI",
-  settings: "Settings",
-  admin: "Admin",
-};
+const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const AppContext = createContext<AppContextValue | null>(null);
-
-const PREFS_KEY = (uid: string) => `vo:prefs:${uid}`;
-const SESSION_KEY = "vo:session";
-const ADMIN_KEY = "vo:admin";
-
-const FONT_SCALE: Record<FontSize, number> = { small: 0.9, medium: 1, large: 1.15 };
+const BACKDROP_OPTIONS = [
+  { id: "none", name: "None", css: "transparent" },
+  { id: "grid", name: "Grid", css: "linear-gradient(to right, #1e1e2e 1px, transparent 1px), linear-gradient(to bottom, #1e1e2e 1px, transparent 1px)" },
+  { id: "dots", name: "Dots", css: "radial-gradient(#1e1e2e 1px, transparent 1px)" },
+];
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [users, setUsers] = useState<TeamUser[]>([]);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [dms, setDms] = useState<Record<string, ChatMessage[]>>({});
-  const [dmUnread, setDmUnread] = useState<Record<string, number>>({});
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [users, setUsers] = useState<User[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [files, setFiles] = useState<TeamFile[]>([]);
-  const [prefs, setPrefsState] = useState<UserPreferences>(DEFAULT_PREFS);
-  const [adminConfig, setAdminConfigState] = useState<AdminConfig>(DEFAULT_ADMIN_CONFIG);
-  const [canTurnOffVirtualOffice, setCanTurnOffVirtualOffice] = useState(false);
-  const [adminUserPermissions, setAdminUserPermissions] = useState<Record<string, boolean>>({});
-  const [activeView, setActiveView] = useState<ActiveView>("office");
-  const [activeChannel, setActiveChannelState] = useState("general");
-  const [customizeOpen, setCustomizeOpen] = useState(false);
-  const [connected, setConnected] = useState(false);
-  const [manualBackdrop, setManualBackdrop] = useState<string | null>(null);
-  const [autoBackdropMap, setAutoBackdropMap] = useState<Record<string, string>>({});
-  const [userActivity, setUserActivity] = useState<Record<string, { view: string; label: string }>>({});
-  const [userApps, setUserApps] = useState<Record<string, string[]>>({});
-  const loadedChannelsRef = useRef<Set<string>>(new Set());
-  const loadedDmsRef = useRef<Set<string>>(new Set());
-  // The DM thread currently open in the UI — incoming messages for it don't
-  // increment the unread badge.
-  const activeDmRef = useRef<string | null>(null);
-  const loadDmRef = useRef<((userId: string) => Promise<void>) | null>(null);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const [whiteboardStrokes, setWhiteboardStrokes] = useState<{ points: { x: number; y: number }[]; color: string; width: number }[]>([]);
+  const [callState, setCallState] = useState<CallState>({ participants: [], muted: false, videoOff: false });
+  const [adminConfig, setAdminConfig] = useState<AdminConfig>({ teamBackdrop: "none" });
+  const [theme, setTheme] = useState<"light" | "dark" | "system">("dark");
+  const [activeView, setActiveView] = useState("office");
+  const [edithMessages, setEdithMessages] = useState<{ id: string; role: "user" | "assistant"; content: string; timestamp: Date }[]>([]);
+  const [edithLoading, setEdithLoading] = useState(false);
+  const [socket, setSocket] = useState<Socket | null>(null);
 
-  const socketRef = useRef<Socket | null>(null);
-  const sessionIdRef = useRef<number | null>(null);
-  // Set by the live socket effect so setActiveChannel (outside the effect) can
-  // lazily load a channel's history on first visit.
-  const loadChannelMessagesRef = useRef<((channel: string) => Promise<void>) | null>(null);
-  const [, forceSocket] = useState(0);
-  const myStatusMsgRef = useRef<string>("");
-
-  // Hydrate session + prefs + admin from localStorage on client
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (raw && getToken()) {
-        const s: Session = JSON.parse(raw);
-        setSession(s);
-        if (s.hqAddress) setHqAddress(s.hqAddress);
-        const pRaw = localStorage.getItem(PREFS_KEY(s.userId));
-        if (pRaw) setPrefsState({ ...DEFAULT_PREFS, ...JSON.parse(pRaw) });
-      }
-      const aRaw = localStorage.getItem(ADMIN_KEY);
-      if (aRaw) {
-        const saved = JSON.parse(aRaw);
-        delete saved.quitPassword;
-        setAdminConfigState({ ...DEFAULT_ADMIN_CONFIG, ...saved });
-      }
-    } catch {}
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   }, []);
 
-  // Persist prefs whenever they change
-  useEffect(() => {
-    if (!session) return;
-    try {
-      localStorage.setItem(PREFS_KEY(session.userId), JSON.stringify(prefs));
-    } catch {}
-  }, [prefs, session]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(ADMIN_KEY, JSON.stringify(adminConfig));
-    } catch {}
-  }, [adminConfig]);
-
-  // Apply prefs to <html>
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    const html = document.documentElement;
-
-    const applyTheme = () => {
-      const resolved =
-        prefs.theme === "system"
-          ? window.matchMedia("(prefers-color-scheme: dark)").matches
-            ? "dark"
-            : "light"
-          : prefs.theme;
-      html.classList.toggle("dark", resolved === "dark");
+  const login = useCallback(async (username: string, password: string, serverUrl: string) => {
+    // Mock login - replace with actual API call
+    const mockUser: User = {
+      id: "1",
+      username,
+      email: `${username}@example.com`,
+      status: "online",
+      isAdmin: username === "admin",
     };
-    applyTheme();
-    html.classList.toggle("density-compact", prefs.density === "compact");
-    html.style.setProperty("--user-font-scale", String(FONT_SCALE[prefs.fontSize]));
-
-    const accent = ACCENT_OPTIONS.find((a) => a.id === prefs.accent) ?? ACCENT_OPTIONS[0];
-    html.style.setProperty("--primary", `oklch(${accent.value})`);
-    html.style.setProperty("--brand", `oklch(${accent.value})`);
-    html.style.setProperty("--ring", `oklch(${accent.value} / 0.5)`);
-
-    if (prefs.theme === "system") {
-      const mq = window.matchMedia("(prefers-color-scheme: dark)");
-      const handler = () => applyTheme();
-      mq.addEventListener("change", handler);
-      return () => mq.removeEventListener("change", handler);
-    }
-  }, [prefs]);
-
-  // ---- Live backend connection (runs whenever we have a session) -----------
-  useEffect(() => {
-    if (!session || !getToken()) return;
-
-    let cancelled = false;
-    const currentUserId = Number(session.userId);
-    const sock = connectSocket();
-    socketRef.current = sock;
-    forceSocket((n) => n + 1);
-
-    const loadUsers = async () => {
-      try {
-        const rows = await apiFetch<BackendUser[]>("/api/users");
-        if (!cancelled) setUsers(rows.map(toTeamUser));
-        if (rows.find((u) => u.id === currentUserId)?.role === "admin") {
-          const grants = await apiFetch<{ user_id: number; permission_key: string }[]>("/api/admin/user-permissions");
-          if (!cancelled) setAdminUserPermissions(Object.fromEntries(
-            grants.filter((g) => g.permission_key === "can_turn_off_v_office").map((g) => [String(g.user_id), true]),
-          ));
-        }
-      } catch (e) {
-        console.error("[vo] failed to load users", e);
-      }
-    };
-    const loadMyPermissions = async () => {
-      try {
-        const grants = await apiFetch<{ can_turn_off_v_office: boolean }>("/api/me/permissions");
-        if (!cancelled) setCanTurnOffVirtualOffice(!!grants.can_turn_off_v_office);
-      } catch (e) {
-        if (!cancelled) setCanTurnOffVirtualOffice(false);
-      }
-    };
-    const loadChannelMessages = async (channel: string) => {
-      try {
-        const rows = await apiFetch<BackendMessage[]>(
-          `/api/messages?channel=${encodeURIComponent(channel)}`,
-        );
-        if (cancelled) return;
-        loadedChannelsRef.current.add(channel);
-        const mapped = rows.map((m) => ({
-          id: String(m.id),
-          channelId: m.channel || channel,
-          authorId: String(m.sender_id),
-          timestamp: fmtTime(m.timestamp),
-          content: m.content,
-        }));
-        // Merge (dedupe by id) so switching channels never drops history.
-        setMessages((prev) => {
-          const seen = new Set(prev.map((x) => x.id));
-          const add = mapped.filter((x) => !seen.has(x.id));
-          return add.length ? [...prev, ...add] : prev;
-        });
-      } catch (e) {
-        console.error("[vo] failed to load messages", e);
-      }
-    };
-    loadChannelMessagesRef.current = loadChannelMessages;
-
-    // Load the DM history between us and `userId` (once per session by default).
-    const loadDm = async (userId: string) => {
-      try {
-        const rows = await apiFetch<BackendMessage[]>(
-          `/api/messages/dm/${encodeURIComponent(userId)}`,
-        );
-        if (cancelled) return;
-        loadedDmsRef.current.add(userId);
-        const mapped = rows.map((m) => ({
-          id: String(m.id),
-          channelId: `dm:${userId}`,
-          authorId: String(m.sender_id),
-          timestamp: fmtTime(m.timestamp),
-          content: m.content,
-        }));
-        setDms((prev) => {
-          // Merge server history with any live messages already received.
-          const live = prev[userId] || [];
-          const seen = new Set(live.map((x) => x.id));
-          const merged = [...live];
-          for (const x of mapped) if (!seen.has(x.id)) merged.push(x);
-          return { ...prev, [userId]: merged };
-        });
-      } catch (e) {
-        console.error("[vo] failed to load DM", e);
-      }
-    };
-    loadDmRef.current = loadDm;
-
-    const loadCollection = async <B, U>(
-      path: string,
-      map: (b: B) => U,
-      set: (v: U[]) => void,
-    ) => {
-      try {
-        const rows = await apiFetch<B[]>(path);
-        if (!cancelled) set(rows.map(map));
-      } catch (e) {
-        console.error(`[vo] failed to load ${path}`, e);
-      }
-    };
-
-    const loadBackdrops = async () => {
-      try {
-        const oi = await apiFetch<{ url: string | null }>("/api/office-image");
-        if (!cancelled) setManualBackdrop(oi.url || null);
-      } catch {}
-      try {
-        const ab = await apiFetch<{ map: Record<string, string> }>("/api/auto-backdrop");
-        if (!cancelled) setAutoBackdropMap(ab.map || {});
-      } catch {}
-    };
-
-    // Client heartbeat — keeps our session alive so the server's 90s sweeper
-    // doesn't mark us offline while we're still connected. Carries desktop
-    // telemetry (CPU/RAM/OS) when running inside Electron.
-    let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
-    const sendHeartbeat = async () => {
-      const sid = sessionIdRef.current;
-      if (!sock.connected || sid == null || !currentUserId) return;
-      let stats: Record<string, unknown> | null = null;
-      const api = (window as unknown as { electronAPI?: { getClientStats?: () => Promise<{ cpu: number; ram: number; os: string }> } }).electronAPI;
-      if (api?.getClientStats) {
-        try {
-          const t = await api.getClientStats();
-          stats = { cpu: t.cpu, ram: t.ram, os: t.os, network_quality: "Good" };
-        } catch {}
-      }
-      sock.emit("heartbeat", {
-        userId: currentUserId,
-        sessionId: sid,
-        deviceId: getDeviceId(),
-        appVersion: "1.0.0",
-        timestamp: Date.now(),
-        stats,
-      });
-    };
-
-    sock.on("session_created", (d: { sessionId: number }) => {
-      sessionIdRef.current = d.sessionId;
-      sendHeartbeat();
-    });
-
-    sock.on("connect", () => {
-      if (cancelled) return;
-      setConnected(true);
-      loadUsers();
-      loadMyPermissions();
-      // Reload every channel we've already opened (general on first connect).
-      loadedChannelsRef.current.add("general");
-      loadedChannelsRef.current.forEach((c) => loadChannelMessages(c));
-      loadCollection<BackendTask, Task>("/api/tasks", toTask, setTasks);
-      loadCollection<BackendProject, Project>("/api/projects", toProject, setProjects);
-      loadCollection<BackendEvent, CalendarEvent>("/api/events", toEvent, setEvents);
-      loadCollection<BackendFile, TeamFile>("/api/files", toFile, setFiles);
-      loadBackdrops();
-      if (!heartbeatTimer) heartbeatTimer = setInterval(sendHeartbeat, 30000);
-    });
-    sock.on("disconnect", () => !cancelled && setConnected(false));
-
-    // Live office backdrop changes
-    sock.on("office_image_changed", (d: { url: string | null }) =>
-      setManualBackdrop(d.url || null),
-    );
-    sock.on("auto_backdrop_changed", (d: { key: string; image: string | null }) =>
-      setAutoBackdropMap((prev) => {
-        const next = { ...prev };
-        if (d.image) next[d.key] = d.image;
-        else delete next[d.key];
-        return next;
-      }),
-    );
-
-    // Team tools — live sync
-    sock.on("task_created", (t: BackendTask) =>
-      setTasks((prev) => (prev.some((x) => x.id === String(t.id)) ? prev : [toTask(t), ...prev])),
-    );
-    sock.on("task_updated", (t: BackendTask) =>
-      setTasks((prev) => prev.map((x) => (x.id === String(t.id) ? { ...x, ...toTask(t) } : x))),
-    );
-    sock.on("task_deleted", (d: { id: number }) =>
-      setTasks((prev) => prev.filter((x) => x.id !== String(d.id))),
-    );
-    sock.on("project_created", (p: BackendProject) =>
-      setProjects((prev) => (prev.some((x) => x.id === String(p.id)) ? prev : [toProject(p), ...prev])),
-    );
-    sock.on("project_deleted", (d: { id: number }) =>
-      setProjects((prev) => prev.filter((x) => x.id !== String(d.id))),
-    );
-    sock.on("event_created", (e: BackendEvent) =>
-      setEvents((prev) => (prev.some((x) => x.id === String(e.id)) ? prev : [...prev, toEvent(e)])),
-    );
-    sock.on("event_deleted", (d: { id: number }) =>
-      setEvents((prev) => prev.filter((x) => x.id !== String(d.id))),
-    );
-    sock.on("file_uploaded", () =>
-      loadCollection<BackendFile, TeamFile>("/api/files", toFile, setFiles),
-    );
-    sock.on("file_deleted", (d: { id: number }) =>
-      setFiles((prev) => prev.filter((x) => x.id !== String(d.id))),
-    );
-
-    // Presence
-    sock.on(
-      "user_status_change",
-      (d: { id: number; status?: string; message?: string }) => {
-        setUsers((us) =>
-          us.map((u) =>
-            u.id === String(d.id)
-              ? {
-                  ...u,
-                  status: d.status ? (d.status === "online" ? "online" : "offline") : u.status,
-                  statusMessage: d.message ?? u.statusMessage,
-                }
-              : u,
-          ),
-        );
-      },
-    );
-    sock.on("user_permission_changed", () => {
-      loadMyPermissions();
-      loadUsers();
-    });
-    sock.on("user_activity", (d: { id: number; view?: string; label?: string }) => {
-      setUsers((us) =>
-        us.map((u) => (u.id === String(d.id) ? { ...u, currentApp: d.label || undefined } : u)),
-      );
-      setUserActivity((prev) => ({
-        ...prev,
-        [String(d.id)]: { view: d.view || "", label: d.label || "" },
-      }));
-    });
-    // Snapshot of everyone's current view/apps handed to us on connect.
-    sock.on(
-      "activity_snapshot",
-      (arr: { id: number; view?: string; label?: string }[]) => {
-        if (cancelled) return;
-        const map: Record<string, { view: string; label: string }> = {};
-        (arr || []).forEach((a) => {
-          map[String(a.id)] = { view: a.view || "", label: a.label || "" };
-        });
-        setUserActivity(map);
-      },
-    );
-    sock.on("apps_snapshot", (arr: { id: number; apps?: string[] }[]) => {
-      if (cancelled) return;
-      const map: Record<string, string[]> = {};
-      (arr || []).forEach((a) => {
-        map[String(a.id)] = a.apps || [];
-      });
-      setUserApps(map);
-    });
-    sock.on("user_apps", (d: { id: number; apps?: string[] }) => {
-      setUserApps((prev) => ({ ...prev, [String(d.id)]: d.apps || [] }));
-    });
-    sock.on(
-      "user_profile_updated",
-      (d: { id: number; username?: string; designation?: string }) => {
-        setUsers((us) =>
-          us.map((u) =>
-            u.id === String(d.id)
-              ? { ...u, name: d.username ?? u.name, designation: d.designation ?? u.designation }
-              : u,
-          ),
-        );
-      },
-    );
-
-    // Chat
-    sock.on("new_message", (m: BackendMessage) => {
-      if (cancelled) return;
-      // Direct message: bucket by the *other* participant.
-      if (m.recipient_id != null) {
-        const otherId = String(
-          Number(m.sender_id) === currentUserId ? m.recipient_id : m.sender_id,
-        );
-        const mapped: ChatMessage = {
-          id: String(m.id),
-          channelId: `dm:${otherId}`,
-          authorId: String(m.sender_id),
-          timestamp: fmtTime(m.timestamp) || fmtTime(new Date().toISOString()),
-          content: m.content,
-        };
-        setDms((prev) => {
-          const list = prev[otherId] || [];
-          if (list.some((x) => x.id === mapped.id)) return prev;
-          return { ...prev, [otherId]: [...list, mapped] };
-        });
-        // Bump unread unless it's our own echo or the thread is open.
-        if (Number(m.sender_id) !== currentUserId && activeDmRef.current !== otherId) {
-          setDmUnread((prev) => ({ ...prev, [otherId]: (prev[otherId] || 0) + 1 }));
-        }
-        return;
-      }
-      setMessages((prev) => {
-        if (prev.some((x) => x.id === String(m.id))) return prev;
-        return [
-          ...prev,
-          {
-            id: String(m.id),
-            channelId: m.channel || "general",
-            authorId: String(m.sender_id),
-            timestamp: fmtTime(m.timestamp) || fmtTime(new Date().toISOString()),
-            content: m.content,
-          },
-        ];
-      });
-    });
-
-    return () => {
-      cancelled = true;
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-      sessionIdRef.current = null;
-      sock.removeAllListeners();
-      sock.disconnect();
-      if (socketRef.current === sock) socketRef.current = null;
-      setConnected(false);
-    };
-  }, [session]);
-
-  // Report our current in-app view to teammates (drives their profile panel).
-  useEffect(() => {
-    const sock = socketRef.current;
-    if (!sock || !connected) return;
-    sock.emit("activity_update", { view: activeView, label: VIEW_LABELS[activeView] || "" });
-  }, [activeView, connected]);
-
-  // Report our open desktop apps/windows (Electron only) so teammates can see
-  // what we're working on. No-op in a plain browser.
-  useEffect(() => {
-    if (!connected) return;
-    const api = (window as unknown as {
-      electronAPI?: { getOpenWindows?: () => Promise<string[]> };
-    }).electronAPI;
-    if (!api?.getOpenWindows) return;
-    let stopped = false;
-    const push = async () => {
-      try {
-        const apps = await api.getOpenWindows!();
-        if (!stopped && Array.isArray(apps)) socketRef.current?.emit("apps_update", { apps });
-      } catch {}
-    };
-    push();
-    const t = setInterval(push, 30000);
-    return () => {
-      stopped = true;
-      clearInterval(t);
-    };
-  }, [connected]);
-
-  const currentUser = useMemo(
-    () => (session ? users.find((u) => u.id === session.userId) ?? null : null),
-    [session, users],
-  );
-
-  // Resolve the office backdrop for the current "who's online" combination.
-  // Precedence: admin-uploaded auto image > built-in per-combo image > manual
-  // shared image > default artwork. Matches the legacy client's keying.
-  const officeBackdrop = useMemo(() => {
-    const key = users
-      .filter((u) => u.status === "online")
-      .map((u) => u.name)
-      .sort()
-      .join("|");
-    let next = autoBackdropMap[key] || manualBackdrop || "/office.png";
-    if (next.startsWith("/uploads/")) next = `${getApiBase()}${next}`;
-    return next;
-  }, [users, autoBackdropMap, manualBackdrop]);
-
-  const login = useCallback(async (username: string, password: string, hq: string) => {
-    const { user } = await loginRequest(username, password, hq);
-    const s: Session = { userId: String(user.id), hqAddress: hq };
-    // Seed users with self so currentUser resolves before the roster loads.
-    setUsers((prev) =>
-      prev.some((u) => u.id === s.userId) ? prev : [...prev, toTeamUser(user)],
-    );
-    setSession(s);
-    try {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(s));
-      const pRaw = localStorage.getItem(PREFS_KEY(s.userId));
-      setPrefsState(pRaw ? { ...DEFAULT_PREFS, ...JSON.parse(pRaw) } : DEFAULT_PREFS);
-    } catch {}
+    setCurrentUser(mockUser);
+    setUsers([mockUser]);
   }, []);
 
   const logout = useCallback(() => {
-    try {
-      socketRef.current?.emit("client_graceful_exit");
-    } catch {}
-    const desktop = (window as unknown as { electronAPI?: { clearDesktopAuth?: () => Promise<boolean> } }).electronAPI;
-    desktop?.clearDesktopAuth?.().catch(() => {});
-    setToken(null);
-    setSession(null);
+    setCurrentUser(null);
     setUsers([]);
     setMessages([]);
-    setDms({});
-    setDmUnread({});
-    activeDmRef.current = null;
-    loadedDmsRef.current = new Set();
     setTasks([]);
     setProjects([]);
     setEvents([]);
     setFiles([]);
-    setUserActivity({});
-    setUserApps({});
-    setCanTurnOffVirtualOffice(false);
-    setAdminUserPermissions({});
-    loadedChannelsRef.current = new Set();
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch {}
+    setWhiteboardStrokes([]);
+    setCallState({ participants: [], muted: false, videoOff: false });
   }, []);
 
-  const setPrefs = useCallback((p: Partial<UserPreferences>) => {
-    setPrefsState((prev) => ({ ...prev, ...p }));
+  const sendMessage = useCallback((content: string, channel?: string) => {
+    const newMessage: Message = {
+      id: Date.now().toString(),
+      senderId: currentUser?.id || "1",
+      senderName: currentUser?.username || "You",
+      content,
+      timestamp: new Date(),
+      isOwn: true,
+      channel,
+    };
+    setMessages((prev) => [...prev, newMessage]);
+  }, [currentUser]);
+
+  const createTask = useCallback((task: Omit<Task, "id">) => {
+    const newTask: Task = { ...task, id: Date.now().toString() };
+    setTasks((prev) => [...prev, newTask]);
   }, []);
 
-  const setAdminConfig = useCallback((c: Partial<AdminConfig>) => {
-    setAdminConfigState((prev) => ({ ...prev, ...c }));
+  const updateTask = useCallback((id: string, updates: Partial<Task>) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
   }, []);
 
-  const postMessage = useCallback(
-    (content: string, channel = "general") => {
-      const text = content.trim();
-      if (!text) return;
-      // Server persists and echoes 'new_message' back to everyone (incl. sender).
-      socketRef.current?.emit("send_message", { content: text, type: "text", channel });
-    },
-    [],
-  );
-
-  const loadDm = useCallback((userId: string) => {
-    activeDmRef.current = userId;
-    if (!loadedDmsRef.current.has(userId)) {
-      loadDmRef.current?.(userId);
-    }
+  const deleteTask = useCallback((id: string) => {
+    setTasks((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const postDm = useCallback((userId: string, content: string) => {
-    const text = content.trim();
-    if (!text) return;
-    // Server persists, delivers to the recipient, and echoes back to us.
-    socketRef.current?.emit("send_message", {
-      content: text,
-      type: "text",
-      recipient_id: Number(userId),
-    });
+  const createProject = useCallback((project: Omit<Project, "id">) => {
+    const newProject: Project = { ...project, id: Date.now().toString() };
+    setProjects((prev) => [...prev, newProject]);
   }, []);
 
-  const markDmRead = useCallback((userId: string) => {
-    activeDmRef.current = userId;
-    setDmUnread((prev) => (prev[userId] ? { ...prev, [userId]: 0 } : prev));
+  const updateProject = useCallback((id: string, updates: Partial<Project>) => {
+    setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
   }, []);
 
-  const setActiveChannel = useCallback((channel: string) => {
-    setActiveChannelState(channel);
-    // Lazy-load the channel's history the first time it's opened.
-    if (!loadedChannelsRef.current.has(channel)) {
-      loadChannelMessagesRef.current?.(channel);
-    }
-  }, []);
-
-  const moveTask = useCallback((id: string, status: Task["status"]) => {
-    // Optimistic; server broadcasts task_updated to reconcile everyone.
-    setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, status } : t)));
-    apiFetch(`/api/tasks/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ status }),
-    }).catch((e) => console.error("[vo] moveTask failed", e));
-  }, []);
-
-  const createTask = useCallback(
-    async (input: { title: string; description?: string; assigneeId?: string; priority?: Task["priority"] }) => {
-      const priority = input.priority
-        ? input.priority[0].toUpperCase() + input.priority.slice(1)
-        : "Medium";
-      await apiFetch("/api/tasks", {
-        method: "POST",
-        body: JSON.stringify({
-          title: input.title,
-          description: input.description || "",
-          assignee_id: input.assigneeId ? Number(input.assigneeId) : null,
-          priority,
-          status: "todo",
-        }),
-      });
-    },
-    [],
-  );
-
-  const createProject = useCallback(async (input: { name: string; description?: string }) => {
-    await apiFetch("/api/projects", {
-      method: "POST",
-      body: JSON.stringify({ name: input.name, description: input.description || "" }),
-    });
-  }, []);
-
-  const deleteProject = useCallback(async (id: string) => {
+  const deleteProject = useCallback((id: string) => {
     setProjects((prev) => prev.filter((p) => p.id !== id));
-    await apiFetch(`/api/projects/${id}`, { method: "DELETE" });
   }, []);
 
-  const createEvent = useCallback(async (input: { title: string; date: string; time?: string }) => {
-    await apiFetch("/api/events", {
-      method: "POST",
-      body: JSON.stringify({ title: input.title, date: input.date, time: input.time || "" }),
-    });
+  const createEvent = useCallback((event: Omit<Event, "id">) => {
+    const newEvent: Event = { ...event, id: Date.now().toString() };
+    setEvents((prev) => [...prev, newEvent]);
   }, []);
 
-  const deleteEvent = useCallback(async (id: string) => {
-    setEvents((prev) => prev.filter((e) => e.id !== id));
-    await apiFetch(`/api/events/${id}`, { method: "DELETE" });
-  }, []);
+  const uploadFile = useCallback((file: File) => {
+    const newFile: File = {
+      id: Date.now().toString(),
+      name: file.name,
+      size: file.size,
+      uploadedAt: new Date().toISOString(),
+      uploadedBy: currentUser?.username || "Unknown",
+    };
+    setFiles((prev) => [...prev, newFile]);
+  }, [currentUser]);
 
-  const uploadFile = useCallback(async (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    // file_uploaded socket event refreshes the list for everyone.
-    await apiFetch("/api/upload", { method: "POST", body: form });
-  }, []);
-
-  const deleteFile = useCallback(async (id: string) => {
+  const deleteFile = useCallback((id: string) => {
     setFiles((prev) => prev.filter((f) => f.id !== id));
-    await apiFetch(`/api/files/${id}`, { method: "DELETE" });
   }, []);
 
-  const updateStatus = useCallback((message: string) => {
-    myStatusMsgRef.current = message;
-    socketRef.current?.emit("set_status_message", { message });
-    setUsers((us) =>
-      us.map((u) => (session && u.id === session.userId ? { ...u, statusMessage: message } : u)),
-    );
-  }, [session]);
-
-  const setUserShutdownPermission = useCallback(async (userId: string, granted: boolean) => {
-    await apiFetch(`/api/admin/users/${encodeURIComponent(userId)}/permissions/can_turn_off_v_office`, {
-      method: "PUT",
-      body: JSON.stringify({ granted }),
-    });
-    setAdminUserPermissions((prev) => ({ ...prev, [userId]: granted }));
+  const addStroke = useCallback((stroke: { points: { x: number; y: number }[]; color: string; width: number }) => {
+    setWhiteboardStrokes((prev) => [...prev, stroke]);
   }, []);
 
-  const turnOffVirtualOffice = useCallback(async () => {
-    const token = getToken();
-    const api = (window as unknown as { electronAPI?: { turnOffVirtualOffice?: () => Promise<{ success: boolean; error?: string }> } }).electronAPI;
-    if (!token || !session || !api?.turnOffVirtualOffice) throw new Error("Turn Off Virtual Office is available in the desktop app after sign-in.");
-    const result = await api.turnOffVirtualOffice();
-    if (!result.success) throw new Error(result.error || "Shutdown permission denied");
-    const liveSocket = socketRef.current;
-    if (liveSocket?.connected) {
-      try { await liveSocket.timeout(1000).emitWithAck("client_graceful_exit"); } catch (e) {}
-      liveSocket.disconnect();
-    }
-  }, [session]);
+  const clearWhiteboard = useCallback(() => {
+    setWhiteboardStrokes([]);
+  }, []);
 
-  const value: AppContextValue = {
-    session,
-    currentUser,
-    users,
-    messages,
-    dms,
-    dmUnread,
-    tasks,
-    projects,
-    events,
-    files,
-    prefs,
-    adminConfig,
-    activeView,
-    activeChannel,
-    customizeOpen,
-    socket: socketRef.current,
-    connected,
-    officeBackdrop,
-    userActivity,
-    userApps,
-    canTurnOffVirtualOffice,
-    adminUserPermissions,
-    setUserShutdownPermission,
-    turnOffVirtualOffice,
-    login,
-    logout,
-    setActiveView,
-    setActiveChannel,
-    setPrefs,
-    setAdminConfig,
-    setCustomizeOpen,
-    postMessage,
-    loadDm,
-    postDm,
-    markDmRead,
-    moveTask,
-    createTask,
-    createProject,
-    deleteProject,
-    createEvent,
-    deleteEvent,
-    uploadFile,
-    deleteFile,
-    updateStatus,
-  };
+  const toggleMic = useCallback(() => {
+    setCallState((prev) => ({ ...prev, muted: !prev.muted }));
+  }, []);
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  const toggleVideo = useCallback(() => {
+    setCallState((prev) => ({ ...prev, videoOff: !prev.videoOff }));
+  }, []);
+
+  const leaveCall = useCallback(() => {
+    setCallState({ participants: [], muted: false, videoOff: false });
+  }, []);
+
+  const shareScreen = useCallback(() => {
+    // Mock screen share
+  }, []);
+
+  const sendEdithMessage = useCallback(async (content: string) => {
+    setEdithLoading(true);
+    const userMsg = { id: Date.now().toString(), role: "user" as const, content, timestamp: new Date() };
+    setEdithMessages((prev) => [...prev, userMsg]);
+    // Mock AI response
+    setTimeout(() => {
+      const aiMsg = { id: Date.now().toString(), role: "assistant" as const, content: `I received: ${content}`, timestamp: new Date() };
+      setEdithMessages((prev) => [...prev, aiMsg]);
+      setEdithLoading(false);
+    }, 1000);
+  }, []);
+
+  const inviteUser = useCallback(async (email: string) => {
+    // Mock invite
+  }, []);
+
+  const removeUser = useCallback(async (id: string) => {
+    setUsers((prev) => prev.filter((u) => u.id !== id));
+  }, []);
+
+  const updateUserRole = useCallback(async (id: string, role: string) => {
+    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, isAdmin: role === "admin" } : u)));
+  }, []);
+
+  const updateProfile = useCallback(async (data: { username?: string; avatar?: string }) => {
+    setCurrentUser((prev) => (prev ? { ...prev, ...data } : null));
+  }, []);
+
+  const changePassword = useCallback(async (current: string, newPass: string) => {
+    // Mock password change
+  }, []);
+
+  const updateAdminConfig = useCallback(async (config: Partial<AdminConfig>) => {
+    setAdminConfig((prev) => ({ ...prev, ...config }));
+  }, []);
+
+  const testGoogleDrive = useCallback(async () => {
+    // Mock test
+  }, []);
+
+  const testIntegration = useCallback(async (id: string) => {
+    // Mock test
+  }, []);
+
+  return (
+    <AppContext.Provider
+      value={{
+        currentUser,
+        users,
+        messages,
+        tasks,
+        projects,
+        events,
+        files,
+        whiteboardStrokes,
+        callState,
+        adminConfig,
+        theme,
+        activeView,
+        setActiveView,
+        toggleTheme,
+        login,
+        logout,
+        sendMessage,
+        createTask,
+        updateTask,
+        deleteTask,
+        createProject,
+        updateProject,
+        deleteProject,
+        createEvent,
+        uploadFile,
+        deleteFile,
+        addStroke,
+        clearWhiteboard,
+        toggleMic,
+        toggleVideo,
+        leaveCall,
+        shareScreen,
+        sendEdithMessage,
+        edithMessages,
+        edithLoading,
+        inviteUser,
+        removeUser,
+        updateUserRole,
+        updateProfile,
+        changePassword,
+        updateAdminConfig,
+        testGoogleDrive,
+        testIntegration,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
 }
 
 export function useApp() {
-  const ctx = useContext(AppContext);
-  if (!ctx) throw new Error("useApp must be used within AppProvider");
-  return ctx;
+  const context = useContext(AppContext);
+  if (!context) throw new Error("useApp must be used within an AppProvider");
+  return context;
 }
 
-export { ACCENT_OPTIONS, BACKDROP_OPTIONS };
+export { BACKDROP_OPTIONS };

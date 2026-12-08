@@ -1,33 +1,27 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, ReactNode } from "react";
 
-// Lightweight UI-only state that doesn't belong in the data-heavy app-context.
-// Currently just the mobile navigation drawer (the sidebar becomes an off-canvas
-// drawer on small screens).
-interface UIState {
+interface UIContextType {
   mobileNavOpen: boolean;
-  setMobileNavOpen: (v: boolean) => void;
-  toggleMobileNav: () => void;
+  setMobileNavOpen: (open: boolean) => void;
+  sidebarPosition: "left" | "right";
+  setSidebarPosition: (position: "left" | "right") => void;
 }
 
-const UICtx = createContext<UIState | null>(null);
+const UIContext = createContext<UIContextType | undefined>(undefined);
 
 export function UIProvider({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarPosition, setSidebarPosition] = useState<"left" | "right">("left");
+
   return (
-    <UICtx.Provider
-      value={{
-        mobileNavOpen,
-        setMobileNavOpen,
-        toggleMobileNav: () => setMobileNavOpen((v) => !v),
-      }}
-    >
+    <UIContext.Provider value={{ mobileNavOpen, setMobileNavOpen, sidebarPosition, setSidebarPosition }}>
       {children}
-    </UICtx.Provider>
+    </UIContext.Provider>
   );
 }
 
 export function useUI() {
-  const ctx = useContext(UICtx);
-  if (!ctx) throw new Error("useUI must be used within UIProvider");
-  return ctx;
+  const context = useContext(UIContext);
+  if (!context) throw new Error("useUI must be used within a UIProvider");
+  return context;
 }

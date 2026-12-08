@@ -1,35 +1,26 @@
-// Shared timing configuration for the presence pulse-then-settle animation.
-// Single source of truth used by both React components and CSS keyframes.
-
-export const PRESENCE_TIMING = {
-  /** Expanding halo that fires once on status change */
-  haloMs: 900,
-  /** Core dot scale-settle after status change */
-  settleMs: 520,
-  /** Continuous soft breathing for "online" dots */
-  breatheMs: 2600,
-  /** Shared easing curve for every presence transition */
-  easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
-} as const;
-
-/** Inject shared presence timing values as CSS custom properties on :root. */
-export function initPresenceTiming() {
-  if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  root.style.setProperty("--presence-halo-duration", `${PRESENCE_TIMING.haloMs}ms`);
-  root.style.setProperty("--presence-settle-duration", `${PRESENCE_TIMING.settleMs}ms`);
-  root.style.setProperty("--presence-breathe-duration", `${PRESENCE_TIMING.breatheMs}ms`);
-  root.style.setProperty("--presence-easing", PRESENCE_TIMING.easing);
+export function formatDuration(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+  return `${Math.floor(seconds / 86400)}d ${Math.floor((seconds % 86400) / 3600)}h`;
 }
 
-/**
- * Compute a negative animation-delay that phase-locks a newly mounted
- * "online" dot to the shared breathing cycle, so every dot in the app —
- * sidebar, roster, call tiles — pulses in perfect unison.
- */
-export function breathePhaseDelayMs(): number {
-  const now = typeof performance !== "undefined" ? performance.now() : 0;
-  const { breatheMs, settleMs } = PRESENCE_TIMING;
-  // Start of breathe is delayed by settleMs; then negatively offset by current phase.
-  return settleMs - (now % breatheMs);
+export function formatLastSeen(date: Date | string): string {
+  const d = new Date(date);
+  const now = new Date();
+  const diff = now.getTime() - d.getTime();
+
+  if (diff < 60000) return "Just now";
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+  return d.toLocaleDateString();
+}
+
+export function getStatusColor(status: string): string {
+  switch (status) {
+    case "online": return "text-green-400";
+    case "away": return "text-yellow-400";
+    case "busy": return "text-red-400";
+    default: return "text-muted-foreground";
+  }
 }
