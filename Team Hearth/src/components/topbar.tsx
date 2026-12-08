@@ -1,56 +1,100 @@
-import { useEffect, useState } from "react";
-import { ChevronDown, Menu, Search, Server } from "lucide-react";
 import { useApp } from "@/lib/app-context";
+import { cn } from "@/lib/utils";
+import { Menu, X, Bell, Search, MoreHorizontal, Sun, Moon, Monitor, Smartphone } from "lucide-react";
 import { useUI } from "@/lib/ui-context";
-import { Avatar, PresenceDot } from "./ui-bits";
-import { CommandPalette } from "./command-palette";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useState } from "react";
 
 export function Topbar() {
-  const { currentUser, connected, setActiveView } = useApp();
-  const { toggleMobileNav } = useUI();
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const { currentUser, adminConfig, toggleTheme, theme } = useApp();
+  const { mobileNavOpen, setMobileNavOpen } = useUI();
+  const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setPaletteOpen((open) => !open);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  if (!currentUser) return null;
   return (
-    <>
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-      <header className="vo-topbar">
-        <button className="vo-icon-button md:hidden" onClick={toggleMobileNav} aria-label="Open navigation">
-          <Menu className="size-4" />
-        </button>
-        <button className="vo-search" onClick={() => setPaletteOpen(true)}>
-          <Search className="size-4" />
-          <span>Search tasks, projects, people…</span>
-          <kbd>Ctrl K</kbd>
-        </button>
-        <div className="ml-auto flex h-full items-center gap-5">
-          <div className="hidden items-center gap-2 text-xs sm:flex">
-            <PresenceDot status={connected ? "online" : "offline"} ring={false} showTooltip={false} />
-            <span className={connected ? "text-foreground" : "text-muted-foreground"}>{connected ? "Connected" : "Reconnecting"}</span>
-            <Server className="size-3.5 text-muted-foreground" />
+    <TooltipProvider>
+      <header className="flex h-14 items-center justify-between px-4 glass-panel border-b">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+          <div className="relative hidden sm:block">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder="Search... (Cmd+K)"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-8 w-64 pl-10 pr-4 rounded-md bg-background/50 border border-border/50 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+            />
           </div>
-          <div className="h-7 w-px bg-border" />
-          <button className="flex items-center gap-2.5" onClick={() => setActiveView("settings")}>
-            <Avatar user={currentUser} size={34} showStatus isMe />
-            <span className="hidden text-left lg:block">
-              <span className="block text-xs font-semibold leading-tight">{currentUser.name}</span>
-              <span className="block max-w-36 truncate text-[10px] text-muted-foreground">{currentUser.statusMessage || currentUser.designation}</span>
-            </span>
-            <ChevronDown className="hidden size-3.5 text-muted-foreground lg:block" />
-          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" onClick={() => toggleTheme()}>{
+                theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />
+              }</Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{theme === "dark" ? "Light mode" : "Dark mode"}</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon"><Monitor className="h-5 w-5" /></Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Desktop view</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon"><Smartphone className="h-5 w-5" /></Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Mobile view</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon"><Bell className="h-5 w-5" /></Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Notifications</TooltipContent>
+          </Tooltip>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="relative">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={currentUser?.avatar || ""} alt={currentUser?.username} />
+                  <AvatarFallback>{currentUser?.username?.[0]?.toUpperCase()}</AvatarFallback>
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <div className="px-2 py-1">
+                <p className="text-sm font-medium">{currentUser?.username}</p>
+                <p className="text-xs text-muted-foreground truncate">{currentUser?.email}</p>
+              </div>
+              <Separator />
+              <DropdownMenuItem onClick={() => {}}>Profile</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => {}}>Settings</DropdownMenuItem>
+              {currentUser?.isAdmin && adminConfig && (
+                <DropdownMenuItem onClick={() => {}}>Admin Panel</DropdownMenuItem>
+              )}
+              <Separator />
+              <DropdownMenuItem className="text-red-400" onClick={() => {}}>Sign Out</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
-    </>
+    </TooltipProvider>
   );
 }
