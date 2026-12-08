@@ -1,4 +1,3 @@
-/* global console, document, window, navigator, RTCPeerConnection, io */
 // 3D virtual office. Renders a desk + monitor + avatar for each teammate and
 // reflects live presence: online desks glow with light + an active monitor,
 // offline desks sit dark. Driven by app.js via window.office3d.update(users).
