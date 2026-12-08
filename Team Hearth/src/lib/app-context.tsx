@@ -1,5 +1,26 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
+import {
+  loginRequest,
+  connectSocket,
+  getToken,
+  setToken,
+  getApiBase,
+  setHqAddress,
+  getDeviceId,
+  apiFetch,
+  toTeamUser,
+  toTask,
+  toProject,
+  toEvent,
+  toFile,
+  type BackendUser,
+  type BackendTask,
+  type BackendProject,
+  type BackendEvent,
+  type BackendFile,
+  type BackendMessage,
+} from "./api";
 
 interface User {
   id: string;
@@ -155,16 +176,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (username: string, password: string, serverUrl: string) => {
-    // Mock login - replace with actual API call
-    const mockUser: User = {
-      id: "1",
-      username,
-      email: `${username}@example.com`,
-      status: "online",
-      isAdmin: username === "admin",
-    };
-    setCurrentUser(mockUser);
-    setUsers([mockUser]);
+    try {
+      const result = await loginRequest(username, password, serverUrl);
+      const user: User = {
+        id: String(result.user.id),
+        username: result.user.username,
+        email: result.user.username,
+        avatar: result.user.avatar,
+        status: result.user.status as "online" | "offline",
+        designation: result.user.designation,
+        isAdmin: result.user.role === "admin",
+      };
+      setCurrentUser(user);
+      setUsers([user]);
+    } catch (err) {
+      throw new Error(err instanceof Error ? err.message : "Login failed");
+    }
   }, []);
 
   const logout = useCallback(() => {
@@ -177,7 +204,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setFiles([]);
     setWhiteboardStrokes([]);
     setCallState({ participants: [], muted: false, videoOff: false });
-  }, []);
+    setToken(null);
+    if (socket) {
+      socket.disconnect();
+      setSocket(null);
+    }
+  }, [socket]);
 
   const sendMessage = useCallback((content: string, channel?: string) => {
     const newMessage: Message = {
@@ -259,14 +291,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const shareScreen = useCallback(() => {
-    // Mock screen share
+    // Mock screen share - would need WebRTC implementation
   }, []);
 
   const sendEdithMessage = useCallback(async (content: string) => {
     setEdithLoading(true);
     const userMsg = { id: Date.now().toString(), role: "user" as const, content, timestamp: new Date() };
     setEdithMessages((prev) => [...prev, userMsg]);
-    // Mock AI response
+    // Mock AI response - would need actual AI provider integration
     setTimeout(() => {
       const aiMsg = { id: Date.now().toString(), role: "assistant" as const, content: `I received: ${content}`, timestamp: new Date() };
       setEdithMessages((prev) => [...prev, aiMsg]);
@@ -275,7 +307,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const inviteUser = useCallback(async (email: string) => {
-    // Mock invite
+    // Mock invite - would need actual API
   }, []);
 
   const removeUser = useCallback(async (id: string) => {
@@ -291,7 +323,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const changePassword = useCallback(async (current: string, newPass: string) => {
-    // Mock password change
+    // Mock password change - would need actual API
   }, []);
 
   const updateAdminConfig = useCallback(async (config: Partial<AdminConfig>) => {
@@ -299,11 +331,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const testGoogleDrive = useCallback(async () => {
-    // Mock test
+    // Mock test - would need actual Google Drive API
   }, []);
 
   const testIntegration = useCallback(async (id: string) => {
-    // Mock test
+    // Mock test - would need actual integration
   }, []);
 
   return (
