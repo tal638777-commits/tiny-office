@@ -28,7 +28,7 @@ async def get_settings(request: Request):
 
 
 @router.post("/api/settings")
-async def save_settings(updates: Dict[str, Any], request: Request, admin: bool = Depends(require_admin)):
+async def save_settings(updates: Dict[str, Any], request: Request, _: bool = Depends(require_admin)):
     settings = request.app.state.settings
     storage = request.app.state.storage
     if not settings or not storage:
@@ -83,7 +83,7 @@ async def list_models(provider: str, request: Request):
 
 
 @router.post("/api/test/{what}")
-async def test_connection(what: str, request: Request, admin: bool = Depends(require_admin)):
+async def test_connection(what: str, request: Request, _: bool = Depends(require_admin)):
     from ..ai_providers.factory import AIProviderFactory
     from ..models.settings import AIProviderConfig
 
@@ -112,7 +112,7 @@ async def test_connection(what: str, request: Request, admin: bool = Depends(req
 
 
 @router.post("/api/pull")
-async def pull_model(request: Request, model: str = "", admin: bool = Depends(require_admin)):
+async def pull_model(request: Request, model: str = "", _: bool = Depends(require_admin)):
     settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")
