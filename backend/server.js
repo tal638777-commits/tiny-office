@@ -451,7 +451,8 @@ app.post('/api/admin/google-drive/test', adminRequired, async (req, res) => {
     await drive.files.list({ pageSize: 1, fields: 'files(id)' });
     res.json({ success: true });
   } catch (e) {
-    res.status(500).json({ error: 'Test failed: ' + e.message });
+    console.error('[google-drive-test] Test failed:', e);
+    res.status(500).json({ error: 'Test failed' });
   }
 });
 
