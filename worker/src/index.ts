@@ -1,104 +1,86 @@
-/**
- * Tiny Office - Cloudflare Workers API
- * Hono + TypeScript + Cloudflare Workers
- */
+/** Tiny Office Cloudflare Worker API. */
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
 import { prettyJSON } from 'hono/pretty-json'
-
-// Routes
 import { agentsRouter } from './routes/agents'
 import { tasksRouter } from './routes/tasks'
 import { projectsRouter } from './routes/projects'
 import { settingsRouter } from './routes/settings'
 import { healthRouter } from './routes/health'
-
-type Env = {
-  DB: D1Database
-  R2: R2Bucket
-  TASK_QUEUE: Queue
-  EMAIL_QUEUE: Queue
-  OPENAI_API_KEY: string
-  ANTHROPIC_API_KEY: string
-  GEMINI_API_KEY: string
-  DEEPSEEK_API_KEY: string
-  QWEN_API_KEY: string
-  NVIDIA_API_KEY: string
-  SOVEREIGN_API_KEY: string
-  OLLAMA_URL: string
-  OLLAMA_API_KEY: string
-  OLLAMA_MODEL: string
-  OPENAI_API_KEY: string
-  ANTHROPIC_API_KEY: string
-  GEMINI_API_KEY: string
-  DEEPSEEK_API_KEY: string
-  QWEN_API_KEY: string
-  NVIDIA_API_KEY: string
-  SOVEREIGN_API_KEY: string
-  OLLAMA_URL: string
-  OLLAMA_API_KEY: string
-  OLLAMA_MODEL: string
-  LLM_PROVIDER: string
-  PARALLEL: string
-  BRAND_PROFILE: string
-  AUTO_SEND: string
-  PM_REVIEW: string
-  COFFEE_SECONDS: string
-  PROJECTS_DIR: string
-  EMAIL_POLL_SECONDS: string
-  SECRET_KEY: string
-  ADMIN_PASSWORD_HASH: string
-}
+import type { Env } from './types/env'
 
 const app = new Hono<{ Bindings: Env }>()
 
-// Middleware
 app.use('*', logger())
 app.use('*', cors({
-  origin: ['https://tiny-office-11q.pages.dev', 'https://*.tiny-office-11q.pages.dev', 'http://localhost:*'],
+  origin: (origin, c) => {
+    if (!origin) return '*'
+    const configured = (c.env.ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean)
+    if (configured.includes(origin)) return origin
+    try {
+      const url = new URL(origin)
+      return url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)
+        ? origin
+        : url.protocol === 'https:' && (url.hostname === 'tiny-office-11q.pages.dev' || url.hostname.endsWith('.tiny-office-11q.pages.dev'))
+          ? origin
+          : ''
+    } catch {
+      return ''
+    }
+  },
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowHeaders: ['Content-Type', 'Authorization'],
   credentials: true,
 }))
 app.use('*', prettyJSON())
 
-// Health check
-app.get('/api/health', (c) => c.json({ status: 'healthy', timestamp: new Date().toISOString() }))
+app.use('/api/*', async (c, next) => {
+  if (c.req.path === '/api/health') return next()
+  const expected = c.env.ADMIN_TOKEN || ''
+  const authorization = c.req.header('Authorization') || ''
+  const supplied = authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
+  if (!expected) return c.json({ error: 'Worker ADMIN_TOKEN secret is not configured' }, 503)
+  let mismatch = supplied.length ^ expected.length
+  const length = Math.max(supplied.length, expected.length)
+  for (let i = 0; i < length; i += 1) mismatch |= (supplied.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0)
+  if (mismatch !== 0) return c.json({ error: 'Authentication required' }, 401)
+  return next()
+})
 
-// API Routes
+app.get('/healthz', (c) => c.json({ status: 'healthy', timestamp: new Date().toISOString() }))
 const api = app.basePath('/api')
-
 api.route('/agents', agentsRouter)
 api.route('/tasks', tasksRouter)
 api.route('/projects', projectsRouter)
 api.route('/settings', settingsRouter)
 api.route('/health', healthRouter)
+api.get('/state', async (c) => {
+  const db = c.env.DB
+  try {
+    const [agents, tasks, projects] = await Promise.all([
+      db.prepare('SELECT COUNT(*) AS count FROM agents').first<{ count: number }>(),
+      db.prepare('SELECT COUNT(*) AS count FROM tasks').first<{ count: number }>(),
+      db.prepare('SELECT COUNT(*) AS count FROM projects').first<{ count: number }>(),
+    ])
+    return c.json({ status: 'ok', timestamp: new Date().toISOString(), version: '2.1.0', counts: { agents: agents?.count ?? 0, tasks: tasks?.count ?? 0, projects: projects?.count ?? 0 } })
+  } catch {
+    return c.json({ error: 'Database unavailable' }, 503)
+  }
+})
 
-// Legacy routes for backward compatibility
-app.get('/api/secretary', (c) => c.json({ status: 'ok', message: 'Use /api/agents/sara for secretary' }))
-app.get('/pm', (c) => c.json({ status: 'ok', message: 'Use /api/agents/max for PM' }))
-app.get('/officeboy', (c) => c.json({ status: 'ok', message: 'Use /api/agents/ollie for office boy' }))
-
-// State endpoint for UI
-app.get('/api/state', (c) => {
-  return c.json({
-    status: 'ok',
-    timestamp: Date.now(),
-    version: '2.0.0'
-  })
-}
+app.notFound((c) => c.json({ error: 'Not found' }, 404))
+app.onError((error, c) => {
+  console.error('Worker request failed:', error)
+  return c.json({ error: 'Internal server error' }, 500)
+})
 
 export default {
   fetch: app.fetch,
-  scheduled: async (controller: ScheduledController, env: Env, ctx: ExecutionContext) => {
-    console.log('Scheduled task triggered')
+  scheduled: async (_controller: ScheduledController, env: Env, _ctx: ExecutionContext) => {
+    await env.DB.prepare(`DELETE FROM tasks WHERE status IN ('approved','rejected') AND updated_at < datetime('now', '-180 days') AND id NOT IN (SELECT DISTINCT parent_task_id FROM tasks WHERE parent_task_id IS NOT NULL)`).run()
   },
-  queue: async (batch: MessageBatch<any>, env: Env, ctx: ExecutionContext) => {
-    console.log('Queue batch received')
-  }
 }
 
-export { Env } from './types/env'
+export type { Env } from './types/env'
 export * from './types/models'
-export * from './types/api'
