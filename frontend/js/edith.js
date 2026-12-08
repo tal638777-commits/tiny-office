@@ -1,3 +1,4 @@
+/* global console, document, window, navigator, fetch, localStorage */
 // Edith AI chat for vanilla frontend
 class EdithChat {
   constructor(socket, apiUrl) {
