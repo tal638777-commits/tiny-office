@@ -26,6 +26,8 @@ export const DEFAULT_HQ = "https://virtual-office-clean.onrender.com";
 // ---- saved login (opt-in "remember me") -----------------------------------
 // Stored locally on the user's own machine so the desktop app can pre-fill the
 // login form. Cleared on explicit sign-out or when "remember me" is unchecked.
+// SECURITY NOTE: Passwords must never be stored in localStorage in production.
+// Use OS-backed secure storage (Electron safeStorage) or HttpOnly cookies instead.
 export interface SavedCreds {
   hq: string;
   username: string;
@@ -47,7 +49,9 @@ export function saveCreds(creds: SavedCreds | null) {
 }
 
 // ---- session storage helpers ----------------------------------------------
-
+// JWT token is stored in localStorage for desktop app persistence.
+// SECURITY: localStorage is readable by any script on the page (XSS risk).
+// For production, migrate to HttpOnly cookies set by the backend.
 export function getToken(): string | null {
   try {
     return localStorage.getItem(TOKEN_KEY);
