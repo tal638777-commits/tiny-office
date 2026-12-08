@@ -1,33 +1,26 @@
 """Health check API routes"""
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from typing import Dict, Any
 from datetime import datetime
 
 router = APIRouter()
 
-app_state = {}
-
-
-def set_app_state(state: dict):
-    global app_state
-    app_state = state
-
 
 @router.get("/api/health")
-async def health():
+async def health(request: Request):
     """Health check endpoint"""
-    agent_manager = app_state.get("agent_manager")
-    general_manager = app_state.get("general_manager")
-    project_storage = app_state.get("project_storage")
-    
+    agent_manager = request.app.state.agent_manager
+    general_manager = request.app.state.general_manager
+    project_storage = request.app.state.project_storage
+
     checks = {
         "agent_manager": agent_manager is not None,
         "general_manager": general_manager is not None,
         "project_storage": project_storage is not None,
     }
-    
+
     # Check AI providers
-    settings = app_state.get("settings")
+    settings = request.app.state.settings
     if settings:
         for name, config in settings.ai_providers.items():
             if config.enabled:
@@ -42,9 +35,9 @@ async def health():
                     checks[f"provider_{name}"] = await provider.test_connection()
                 except Exception:
                     checks[f"provider_{name}"] = False
-    
+
     all_healthy = all(checks.values())
-    
+
     return {
         "status": "healthy" if all_healthy else "degraded",
         "checks": checks,
@@ -53,13 +46,13 @@ async def health():
 
 
 @router.get("/api/health/detailed")
-async def detailed_health():
+async def detailed_health(request: Request):
     """Detailed health information"""
-    settings = app_state.get("settings")
-    agent_manager = app_state.get("agent_manager")
-    general_manager = app_state.get("general_manager")
-    project_storage = app_state.get("project_storage")
-    
+    settings = request.app.state.settings
+    agent_manager = request.app.state.agent_manager
+    general_manager = request.app.state.general_manager
+    project_storage = request.app.state.project_storage
+
     return {
         "timestamp": datetime.now().isoformat(),
         "version": "2.0.0",
