@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -12,6 +12,18 @@ export function Office3DScene() {
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const composerRef = useRef<EffectComposer | null>(null);
   const animationIdRef = useRef<number>(0);
+
+  const handleResize = useCallback(() => {
+    const camera = cameraRef.current;
+    const renderer = rendererRef.current;
+    const composer = composerRef.current;
+    if (!camera || !renderer || !composer) return;
+
+    camera.aspect = containerRef.current?.clientWidth / containerRef.current?.clientHeight || 1;
+    camera.updateProjectionMatrix();
+    renderer.setSize(containerRef.current?.clientWidth || 0, containerRef.current?.clientHeight || 0);
+    composer.setSize(containerRef.current?.clientWidth || 0, containerRef.current?.clientHeight || 0);
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -93,18 +105,6 @@ export function Office3DScene() {
       };
       animate();
 
-      const handleResize = () => {
-        const camera = cameraRef.current;
-        const renderer = rendererRef.current;
-        const composer = composerRef.current;
-        if (!camera || !renderer || !composer) return;
-
-        camera.aspect = container.clientWidth / container.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(container.clientWidth, container.clientHeight);
-        composer.setSize(container.clientWidth, container.clientHeight);
-      };
-
       window.addEventListener("resize", handleResize);
 
       animationIdRef.current = animationId;
@@ -124,7 +124,7 @@ export function Office3DScene() {
     } catch (error) {
       console.error("Failed to initialize Office3DScene:", error);
     }
-  }, []);
+  }, [handleResize]);
 
   return <div ref={containerRef} className="w-full h-full" />;
 }
