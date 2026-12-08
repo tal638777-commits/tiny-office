@@ -108,22 +108,4 @@ export class OllamaProvider {
   estimate_cost(prompt_tokens: number, completion_tokens: number): number {
     return 0 // Free/local
   }
-
-  PRICING = {
-    'llama3.1:8b': { prompt: 0.0, completion: 0.0 },
-    'llama3.1:70b': { prompt: 0.0, completion: 0.0 },
-    'qwen2.5:7b': { prompt: 0.0, completion: 0.0 },
-    'nemotron-3-ultra': { prompt: 0.0, completion: 0.0 },
-  }
-
-  provider_name = 'ollama'
-  private api_key: string
-  private base_url: string
-  model: string
-
-  constructor(config: { api_key: string; base_url: string; model: string }) {
-    this.api_key = config.api_key
-    this.base_url = config.base_url || 'http://localhost:11434'
-    this.model = config.model
-  }
 }
