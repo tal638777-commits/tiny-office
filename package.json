@@ -72,6 +72,7 @@
   "dependencies": {
     "@libsql/client": "^0.17.4",
     "bcryptjs": "^2.4.3",
+    "canvas": "^2.11.2",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "electron-updater": "^6.8.9",
