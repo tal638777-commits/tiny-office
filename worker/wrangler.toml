@@ -4,8 +4,7 @@ compatibility_date = "2024-12-01"
 
 [vars]
 ENVIRONMENT = "production"
-ALLOWED_ORIGINS = "https://tiny-office-11q.pages.dev"
-LLM_PROVIDER = "openai"
+LLM_PROVIDER = "ollama"
 PARALLEL = "3"
 BRAND_PROFILE = "We are a friendly company. Tone: warm, short, helpful. Reply in the customer's language."
 AUTO_SEND = "false"
@@ -24,7 +23,7 @@ migrations_dir = "migrations"
 crons = ["*/5 * * * *"]
 
 [env.production]
-vars = { ENVIRONMENT = "production", ALLOWED_ORIGINS = "https://tiny-office-11q.pages.dev", LLM_PROVIDER = "openai", PARALLEL = "3", BRAND_PROFILE = "We are a friendly company. Tone: warm, short, helpful. Reply in the customer's language.", AUTO_SEND = "false", PM_REVIEW = "true", COFFEE_SECONDS = "12", PROJECTS_DIR = "./projects", EMAIL_POLL_SECONDS = "60" }
+vars = { ENVIRONMENT = "production", LLM_PROVIDER = "ollama", PARALLEL = "3", BRAND_PROFILE = "We are a friendly company. Tone: warm, short, helpful. Reply in the customer's language.", AUTO_SEND = "false", PM_REVIEW = "true", COFFEE_SECONDS = "12", PROJECTS_DIR = "./projects", EMAIL_POLL_SECONDS = "60" }
 
 [[env.production.d1_databases]]
 binding = "DB"
