@@ -1,264 +1,143 @@
-// Modular procedural office room.
-// Every element is a small factory returning a THREE.Object3D tagged with
-// userData.asset = "<name>". They are procedural "placeholders" tuned for a
-// consistent premium look, and any one can be swapped for a real GLTF model
-// later via loadModel() without touching the rest of the scene.
+// Modular office room elements for Three.js
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// Room dimensions (metres-ish).
-const WIDTH = 17;
-const DEPTH = 14;
-const WALL_H = 6;
+export function createRoomElements() {
+  const elements = [];
 
-const MAT = {
-  wall: () => new THREE.MeshStandardMaterial({ color: 0x171a24, roughness: 0.95, metalness: 0.0 }),
-  darkWood: () => new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 0.6, metalness: 0.15 }),
-  fabric: (c = 0x23283a) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }),
-  metal: () => new THREE.MeshStandardMaterial({ color: 0x2a2f3e, roughness: 0.4, metalness: 0.7 }),
-  leaf: () => new THREE.MeshStandardMaterial({ color: 0x2f6d3a, roughness: 0.7 })
-};
+  // Floor
+  const floorGeometry = new THREE.PlaneGeometry(20, 20);
+  const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x8b7355, roughness: 0.8, metalness: 0.1 });
+  const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0;
+  floor.receiveShadow = true;
+  floor.userData.asset = 'floor';
+  elements.push({ name: 'floor', mesh: floor, position: new THREE.Vector3(0, 0, 0), rotation: new THREE.Euler(-Math.PI / 2, 0, 0), scale: new THREE.Vector3(1, 1, 1) });
 
-// --- warm wood floor texture (canvas, no external asset) -------------------
-function makeWoodTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#5c3f25';
-  ctx.fillRect(0, 0, 512, 512);
-  const plankH = 56;
-  for (let y = 0; y < 512; y += plankH) {
-    const s = 0.82 + Math.random() * 0.36;
-    ctx.fillStyle = `rgb(${(108 * s) | 0},${(74 * s) | 0},${(44 * s) | 0})`;
-    ctx.fillRect(0, y, 512, plankH - 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(0, y + plankH - 2, 512, 2);
-    for (let i = 0; i < 26; i++) {
-      ctx.strokeStyle = `rgba(${(55 + Math.random() * 45) | 0},${(38 + Math.random() * 28) | 0},${(20 + Math.random() * 18) | 0},0.22)`;
-      ctx.lineWidth = 1;
-      const gy = y + Math.random() * plankH;
-      ctx.beginPath();
-      ctx.moveTo(0, gy);
-      ctx.bezierCurveTo(170, gy + (Math.random() * 6 - 3), 340, gy + (Math.random() * 6 - 3), 512, gy);
-      ctx.stroke();
-    }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(5, 5);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function tag(obj, name) { obj.name = `asset:${name}`; obj.userData.asset = name; return obj; }
-
-function box(w, h, d, mat) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  m.castShadow = true; m.receiveShadow = true;
-  return m;
-}
-
-// --- canvas text panel (whiteboard / neon sign) ----------------------------
-function makeTextTexture(lines, { bg = 'rgba(245,245,245,1)', fg = '#1a1a1a', title = null, glow = null, w = 512, h = 320 } = {}) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-  if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 24; }
-  let y = title ? 70 : 50;
-  if (title) {
-    ctx.fillStyle = fg; ctx.font = 'bold 38px Segoe UI, sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(title, 36, y); y += 56;
-  }
-  ctx.font = '28px Segoe UI, sans-serif'; ctx.fillStyle = fg;
-  lines.forEach(line => { ctx.fillText(line, 36, y); y += 44; });
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-// --- elements --------------------------------------------------------------
-function buildFloor() {
-  const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(WIDTH + 6, DEPTH + 6),
-    new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.65, metalness: 0.08 })
-  );
-  m.rotation.x = -Math.PI / 2;
-  m.receiveShadow = true;
-  return tag(m, 'floor');
-}
-
-function buildWalls() {
-  const g = new THREE.Group();
-  const back = box(WIDTH, WALL_H, 0.3, MAT.wall());
-  back.position.set(0, WALL_H / 2, -DEPTH / 2);
-  const left = box(0.3, WALL_H, DEPTH, MAT.wall());
-  left.position.set(-WIDTH / 2, WALL_H / 2, 0);
-  const right = box(0.3, WALL_H, DEPTH, MAT.wall());
-  right.position.set(WIDTH / 2, WALL_H / 2, 0);
-  g.add(back, left, right);
-  return tag(g, 'walls');
-}
-
-function buildNeonSign() {
-  const g = new THREE.Group();
-  const tex = makeTextTexture(['Build · Automate · Dominate'], {
-    bg: 'rgba(10,10,14,1)', fg: '#ffb347', title: 'TEAM HQ', glow: '#ff9500', w: 640, h: 220
-  });
-  const panel = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.6, 1.6),
-    new THREE.MeshStandardMaterial({ map: tex, emissive: 0xff9500, emissiveMap: tex, emissiveIntensity: 1.1, roughness: 0.5 })
-  );
-  panel.position.set(0, 4.1, -DEPTH / 2 + 0.18);
-  g.add(panel);
-  return tag(g, 'neon-sign');
-}
-
-function buildWhiteboard() {
-  const g = new THREE.Group();
-  const frame = box(4.2, 2.4, 0.12, MAT.metal());
-  const tex = makeTextTexture(['☑ Finish Business Plan', '☑ Rakshak AI Update', '☑ MCP Server Testing', '☑ CTF Challenge'], { title: "TODAY'S GOALS" });
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 }));
-  board.position.z = 0.07;
-  g.add(frame, board);
-  g.position.set(-5.4, 3.0, -DEPTH / 2 + 0.2);
-  return tag(g, 'whiteboard');
-}
-
-function buildSofa() {
-  const g = new THREE.Group();
-  const fab = MAT.fabric(0x20242f);
-  const seat = box(3.4, 0.5, 1.2, fab); seat.position.y = 0.55;
-  const back = box(3.4, 0.9, 0.3, fab); back.position.set(0, 1.0, -0.45);
-  const armL = box(0.3, 0.7, 1.2, fab); armL.position.set(-1.55, 0.7, 0);
-  const armR = armL.clone(); armR.position.x = 1.55;
-  g.add(seat, back, armL, armR);
-  g.position.set(0, 0, -DEPTH / 2 + 1.6);
-  return tag(g, 'sofa');
-}
-
-function buildCoffeeTable() {
-  const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.1, 24), MAT.darkWood());
-  top.position.y = 0.5; top.castShadow = true;
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 12), MAT.metal());
-  stem.position.y = 0.25;
-  g.add(top, stem);
-  g.position.set(0, 0, -DEPTH / 2 + 3.4);
-  return tag(g, 'coffee-table');
-}
-
-function buildRug() {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(2.4, 40), MAT.fabric(0x1a1c26));
-  m.rotation.x = -Math.PI / 2; m.position.set(0, 0.01, -DEPTH / 2 + 2.6); m.receiveShadow = true;
-  return tag(m, 'rug');
-}
-
-function buildBookshelf() {
-  const g = new THREE.Group();
-  const wood = MAT.darkWood();
-  const frame = box(2.0, 3.0, 0.6, wood); frame.position.y = 1.5;
-  g.add(frame);
-  const bookColors = [0x6366f1, 0x22c55e, 0xa855f7, 0xf59e0b, 0xef4444, 0x38bdf8];
-  for (let shelf = 0; shelf < 3; shelf++) {
-    const y = 0.7 + shelf * 0.85;
-    const plank = box(1.9, 0.06, 0.55, wood); plank.position.set(0, y - 0.35, 0);
-    g.add(plank);
-    let x = -0.85;
-    while (x < 0.8) {
-      const bw = 0.1 + Math.random() * 0.12;
-      const bh = 0.4 + Math.random() * 0.2;
-      const b = box(bw, bh, 0.4, new THREE.MeshStandardMaterial({ color: bookColors[(Math.random() * bookColors.length) | 0], roughness: 0.7 }));
-      b.position.set(x + bw / 2, y - 0.05 - (0.6 - bh) / 2, 0);
-      g.add(b);
-      x += bw + 0.02;
-    }
-  }
-  g.position.set(WIDTH / 2 - 0.7, 0, -DEPTH / 2 + 2.2);
-  g.rotation.y = -Math.PI / 2;
-  return tag(g, 'bookshelf');
-}
-
-function buildPlant() {
-  const g = new THREE.Group();
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.45, 16), new THREE.MeshStandardMaterial({ color: 0x2b2f3a, roughness: 0.8 }));
-  pot.position.y = 0.22; pot.castShadow = true;
-  g.add(pot);
-  const leaf = MAT.leaf();
-  for (let i = 0; i < 5; i++) {
-    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.0 + Math.random() * 0.4, 6), leaf);
-    blade.position.set((Math.random() - 0.5) * 0.2, 0.9, (Math.random() - 0.5) * 0.2);
-    blade.rotation.z = (Math.random() - 0.5) * 0.6;
-    blade.rotation.x = (Math.random() - 0.5) * 0.6;
-    blade.castShadow = true;
-    g.add(blade);
-  }
-  return tag(g, 'plant');
-}
-
-// Warm ambient fill lights so the room reads as lit.
-function buildRoomLights() {
-  const g = new THREE.Group();
-  const warm1 = new THREE.PointLight(0xffd9a0, 0.6, 22, 2);
-  warm1.position.set(-4, 4.5, -2);
-  const warm2 = new THREE.PointLight(0xffd9a0, 0.5, 22, 2);
-  warm2.position.set(4, 4.5, -2);
-  g.add(warm1, warm2);
-  return tag(g, 'room-lights');
-}
-
-// --- assembly --------------------------------------------------------------
-export function buildRoom() {
-  const room = new THREE.Group();
-  room.name = 'room';
-  room.add(buildFloor());
-  room.add(buildWalls());
-  room.add(buildNeonSign());
-  room.add(buildWhiteboard());
-  room.add(buildRug());
-  room.add(buildSofa());
-  room.add(buildCoffeeTable());
-  room.add(buildBookshelf());
-  room.add(buildRoomLights());
-
-  // Plants in the back corners + beside the lounge.
-  const plantPositions = [
-    [-WIDTH / 2 + 1.2, -DEPTH / 2 + 1.2],
-    [WIDTH / 2 - 1.2, -DEPTH / 2 + 4.5],
-    [-2.6, -DEPTH / 2 + 1.0],
-    [2.6, -DEPTH / 2 + 1.0]
+  // Walls
+  const wallGeometry = new THREE.BoxGeometry(20, 10, 0.2);
+  const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.9, metalness: 0.05 });
+  const walls = [
+    { position: new THREE.Vector3(0, 5, -10), rotation: new THREE.Euler(0, 0, 0) },
+    { position: new THREE.Vector3(0, 5, 10), rotation: new THREE.Euler(0, Math.PI, 0) },
+    { position: new THREE.Vector3(-10, 5, 0), rotation: new THREE.Euler(0, Math.PI / 2, 0) },
+    { position: new THREE.Vector3(10, 5, 0), rotation: new THREE.Euler(0, -Math.PI / 2, 0) },
   ];
-  plantPositions.forEach(([x, z]) => {
-    const p = buildPlant();
-    p.position.set(x, 0, z);
-    room.add(p);
+  walls.forEach((w, i) => {
+    const wall = new THREE.Mesh(wallGeometry, wallMaterial);
+    wall.position.copy(w.position);
+    wall.rotation.copy(w.rotation);
+    wall.receiveShadow = true;
+    wall.castShadow = true;
+    wall.userData.asset = `wall-${i}`;
+    elements.push({ name: `wall-${i}`, mesh: wall, position: w.position, rotation: w.rotation, scale: new THREE.Vector3(1, 1, 1) });
   });
 
-  return room;
-}
+  // Neon sign
+  const signGeometry = new THREE.BoxGeometry(6, 1, 0.1);
+  const signMaterial = new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.8 });
+  const sign = new THREE.Mesh(signGeometry, signMaterial);
+  sign.position.set(0, 8, -9.9);
+  sign.userData.asset = 'neon-sign';
+  elements.push({ name: 'neon-sign', mesh: sign, position: new THREE.Vector3(0, 8, -9.9), rotation: new THREE.Euler(0, 0, 0), scale: new THREE.Vector3(1, 1, 1) });
 
-// --- model swap path (drop in a real GLTF later) ---------------------------
-// loadModel(room, 'sofa', '/vendor/models/sofa.glb', { scale: 1, position:[x,y,z], rotationY })
-const gltfLoader = new GLTFLoader();
-export function loadModel(root, assetName, url, opts = {}) {
-  return new Promise((resolve, reject) => {
-    gltfLoader.load(url, (gltf) => {
-      const placeholder = root.getObjectByName(`asset:${assetName}`);
-      const model = gltf.scene;
-      if (opts.scale) model.scale.setScalar(opts.scale);
-      if (opts.rotationY != null) model.rotation.y = opts.rotationY;
-      model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      if (placeholder) {
-        model.position.copy(placeholder.position);
-        if (opts.position) model.position.set(...opts.position);
-        root.remove(placeholder);
-      } else if (opts.position) {
-        model.position.set(...opts.position);
-      }
-      tag(model, assetName);
-      root.add(model);
-      resolve(model);
-    }, undefined, reject);
+  // Whiteboard
+  const wbGeometry = new THREE.BoxGeometry(4, 3, 0.05);
+  const wbMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, metalness: 0 });
+  const whiteboard = new THREE.Mesh(wbGeometry, wbMaterial);
+  whiteboard.position.set(0, 4, 9.9);
+  whiteboard.rotation.y = Math.PI;
+  whiteboard.userData.asset = 'whiteboard';
+  elements.push({ name: 'whiteboard', mesh: whiteboard, position: new THREE.Vector3(0, 4, 9.9), rotation: new THREE.Euler(0, Math.PI, 0), scale: new THREE.Vector3(1, 1, 1) });
+
+  // Rug
+  const rugGeometry = new THREE.CylinderGeometry(4, 4, 0.05, 32);
+  const rugMaterial = new THREE.MeshStandardMaterial({ color: 0x4a4a6a, roughness: 0.9 });
+  const rug = new THREE.Mesh(rugGeometry, rugMaterial);
+  rug.position.set(0, 0.03, 0);
+  rug.userData.asset = 'rug';
+  elements.push({ name: 'rug', mesh: rug, position: new THREE.Vector3(0, 0.03, 0), rotation: new THREE.Euler(0, 0, 0), scale: new THREE.Vector3(1, 1, 1) });
+
+  // Sofa
+  const sofaGeometry = new THREE.BoxGeometry(3, 1.5, 1.5);
+  const sofaMaterial = new THREE.MeshStandardMaterial({ color: 0x2d2d44, roughness: 0.8 });
+  const sofa = new THREE.Mesh(sofaGeometry, sofaMaterial);
+  sofa.position.set(-6, 0.75, 6);
+  sofa.rotation.y = Math.PI / 2;
+  sofa.castShadow = true;
+  sofa.receiveShadow = true;
+  sofa.userData.asset = 'sofa';
+  elements.push({ name: 'sofa', mesh: sofa, position: new THREE.Vector3(-6, 0.75, 6), rotation: new THREE.Euler(0, Math.PI / 2, 0), scale: new THREE.Vector3(1, 1, 1) });
+
+  // Coffee table
+  const tableGeometry = new THREE.CylinderGeometry(1, 1, 0.3, 32);
+  const tableMaterial = new THREE.MeshStandardMaterial({ color: 0x3d3d5c, roughness: 0.7 });
+  const coffeeTable = new THREE.Mesh(tableGeometry, tableMaterial);
+  coffeeTable.position.set(-6, 0.15, 3);
+  coffeeTable.castShadow = true;
+  coffeeTable.receiveShadow = true;
+  coffeeTable.userData.asset = 'coffee-table';
+  elements.push({ name: 'coffee-table', mesh: coffeeTable, position: new THREE.Vector3(-6, 0.15, 3), rotation: new THREE.Euler(0, 0, 0), scale: new THREE.Vector3(1, 1, 1) });
+
+  // Bookshelf
+  const shelfGeometry = new THREE.BoxGeometry(2, 6, 0.5);
+  const shelfMaterial = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.8 });
+  const bookshelf = new THREE.Mesh(shelfGeometry, shelfMaterial);
+  bookshelf.position.set(9.75, 3, -6);
+  bookshelf.rotation.y = -Math.PI / 2;
+  bookshelf.castShadow = true;
+  bookshelf.receiveShadow = true;
+  bookshelf.userData.asset = 'bookshelf';
+  elements.push({ name: 'bookshelf', mesh: bookshelf, position: new THREE.Vector3(9.75, 3, -6), rotation: new THREE.Euler(0, -Math.PI / 2, 0), scale: new THREE.Vector3(1, 1, 1) });
+
+  // Plant
+  const plantGeometry = new THREE.ConeGeometry(0.5, 2, 8);
+  const plantMaterial = new THREE.MeshStandardMaterial({ color: 0x2d5a2d, roughness: 0.9 });
+  const plant = new THREE.Mesh(plantGeometry, plantMaterial);
+  plant.position.set(8, 1, -8);
+  plant.castShadow = true;
+  plant.userData.asset = 'plant';
+  elements.push({ name: 'plant', mesh: plant, position: new THREE.Vector3(8, 1, -8), rotation: new THREE.Euler(0, 0, 0), scale: new THREE.Vector3(1, 1, 1) });
+
+  // Workstations
+  const deskPositions = [
+    { x: -6, z: -6, color: 0x00ff88, name: 'Aviral' },
+    { x: 0, z: -6, color: 0x0088ff, name: 'Arjun' },
+    { x: 6, z: -6, color: 0xaa00ff, name: 'Pradhuman' },
+  ];
+
+  deskPositions.forEach((desk, i) => {
+    const deskGeometry = new THREE.BoxGeometry(3, 0.8, 1.5);
+    const deskMaterial = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.8 });
+    const deskMesh = new THREE.Mesh(deskGeometry, deskMaterial);
+    deskMesh.position.set(desk.x, 0.4, desk.z);
+    deskMesh.castShadow = true;
+    deskMesh.receiveShadow = true;
+    deskMesh.userData.asset = `desk-${i}`;
+    elements.push({ name: `desk-${i}`, mesh: deskMesh, position: new THREE.Vector3(desk.x, 0.4, desk.z), rotation: new THREE.Euler(0, 0, 0), scale: new THREE.Vector3(1, 1, 1) });
+
+    const monitorGeometry = new THREE.BoxGeometry(1.5, 1, 0.1);
+    const monitorMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.1, metalness: 0.8, emissive: desk.color, emissiveIntensity: 0.5 });
+    const monitor = new THREE.Mesh(monitorGeometry, monitorMaterial);
+    monitor.position.set(desk.x, 1.5, desk.z - 0.5);
+    monitor.userData.asset = `monitor-${i}`;
+    elements.push({ name: `monitor-${i}`, mesh: monitor, position: new THREE.Vector3(desk.x, 1.5, desk.z - 0.5), rotation: new THREE.Euler(0, 0, 0), scale: new THREE.Vector3(1, 1, 1) });
+
+    const standGeometry = new THREE.BoxGeometry(0.3, 0.5, 0.3);
+    const standMaterial = new THREE.MeshStandardMaterial({ color: 0x333333 });
+    const stand = new THREE.Mesh(standGeometry, standMaterial);
+    stand.position.set(desk.x, 0.9, desk.z - 0.5);
+    stand.userData.asset = `stand-${i}`;
+    elements.push({ name: `stand-${i}`, mesh: stand, position: new THREE.Vector3(desk.x, 0.9, desk.z - 0.5), rotation: new THREE.Euler(0, 0, 0), scale: new THREE.Vector3(1, 1, 1) });
+
+    const chairGeometry = new THREE.BoxGeometry(0.8, 1.2, 0.8);
+    const chairMaterial = new THREE.MeshStandardMaterial({ color: 0x2d2d2d, roughness: 0.8 });
+    const chair = new THREE.Mesh(chairGeometry, chairMaterial);
+    chair.position.set(desk.x, 0.6, desk.z + 1.2);
+    chair.castShadow = true;
+    chair.userData.asset = `chair-${i}`;
+    elements.push({ name: `chair-${i}`, mesh: chair, position: new THREE.Vector3(desk.x, 0.6, desk.z + 1.2), rotation: new THREE.Euler(0, 0, 0), scale: new THREE.Vector3(1, 1, 1) });
   });
+
+  return elements;
 }
