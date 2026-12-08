@@ -50,8 +50,8 @@ const cleanQuit = () => {
   stopHeartbeat();
   db.run("UPDATE sessions SET ended_at = started_at WHERE ended_at IS NULL AND server_id = ?", [SERVER_ID], () => {
     db.run(`
-      UPDATE users 
-      SET status = 'offline' 
+      UPDATE users
+      SET status = 'offline'
       WHERE id NOT IN (
         SELECT DISTINCT user_id FROM sessions WHERE ended_at IS NULL
       )
@@ -457,7 +457,7 @@ app.post('/api/admin/google-drive/test', adminRequired, async (req, res) => {
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 
-const io = setupSocket(server, db, JWT_SECRET, SERVER_ID);
+io = setupSocket(server, db, JWT_SECRET, SERVER_ID);
 registerHeartbeat();
 
 server.listen(PORT, () => {
