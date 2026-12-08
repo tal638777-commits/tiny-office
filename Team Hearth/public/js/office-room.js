@@ -5,7 +5,6 @@
 // later via loadModel() without touching the rest of the scene.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Room dimensions (metres-ish).
 const WIDTH = 17;
