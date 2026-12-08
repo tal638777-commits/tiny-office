@@ -5,6 +5,7 @@ except the initial setup (when no admin password is configured yet).
 """
 import time
 from collections import defaultdict
+from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from typing import Optional
@@ -75,7 +76,7 @@ async def auth_setup(data: AdminSetup, request: Request):
         )
 
     settings.admin_password_hash = hash_password(data.password)
-    settings.updated_at = settings.updated_at.__class__.now()
+    settings.updated_at = datetime.now()
 
     if storage.save("settings.json", settings.to_dict()):
         return {"success": True, "message": "Admin password set successfully"}
@@ -100,9 +101,14 @@ async def auth_login(data: AdminLogin, request: Request):
     if not verify_password(data.password, settings.admin_password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    # Return the password hash as the token (simple bearer token approach)
-    # In production, consider using JWT with expiration
-    return AdminToken(token=settings.admin_password_hash)
+    # Return a JWT token instead of the password hash
+    import jwt
+    import os
+    jwt_secret = os.getenv("JWT_SECRET")
+    if not jwt_secret:
+        raise HTTPException(status_code=500, detail="JWT_SECRET not configured")
+    token = jwt.sign({"sub": "admin", "iat": int(time.time())}, jwt_secret, { expiresIn: '24h' })
+    return AdminToken(token=token)
 
 
 @router.post("/api/auth/change-password")
@@ -121,7 +127,7 @@ async def auth_change_password(
         )
 
     settings.admin_password_hash = hash_password(data.password)
-    settings.updated_at = settings.updated_at.__class__.now()
+    settings.updated_at = datetime.now()
 
     if storage.save("settings.json", settings.to_dict()):
         return {"success": True, "message": "Admin password changed successfully"}
