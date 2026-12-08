@@ -206,7 +206,7 @@ app.patch('/api/users/me', authRequired, (req, res) => {
         res.json({ success: true });
       });
       return;
-    }
+    });
   }
   if (updates.length === 0) return res.status(400).json({ error: 'No valid fields to update' });
   params.push(req.user.id);
