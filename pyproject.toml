@@ -1,104 +1,38 @@
 [project]
-name = "tiny-office"
-version = "2.0.0"
-description = "A multi-agent AI virtual office"
+name = "tiny-office-ai"
+version = "1.0.0"
+description = "Tiny Office AI - Agent orchestration backend"
 readme = "README.md"
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.12"
 dependencies = [
-    "fastapi==0.115.6",
-    "httpx==0.28.1",
-    "pydantic==2.9.2",
-    "pydantic-settings==2.5.2",
-    "python-dotenv==1.0.1",
-    "httpx==0.28.1",
-    "anthropic>=0.125",
-    "openai>=1.50.0",
-    "python-multipart==0.0.9",
-    "jinja2==3.1.4",
-    "aiofiles==24.1.0",
-    "aiosmtplib==3.0.1",
-    "python-dotenv==1.0.1",
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.29.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.3.0",
+    "python-dotenv>=1.0.0",
+    "httpx>=0.27.0",
+    "openai>=1.30.0",
+    "anthropic>=0.25.0",
+    "google-generativeai>=0.7.0",
+    "sqlite3",
+    "aiofiles>=23.2.0",
+    "python-multipart>=0.0.9",
+    "pyjwt>=2.8.0",
+    "bcrypt>=4.1.0",
+    "passlib[bcrypt]>=1.7.4",
+    "email-validator>=2.1.0",
+    "apscheduler>=3.10.0",
 ]
 
-[project.optional-dependencies]
-dev = [
-    "wrangler==3.0.0",
-    "pytest==8.0.0",
-    "pytest-asyncio==0.23.0",
-]
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_backend"
 
 [tool.uv]
 dev-dependencies = [
-    "wrangler==3.0.0",
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.0",
+    "httpx>=0.27.0",
+    "ruff>=0.5.0",
+    "mypy>=1.10.0",
 ]
-
-[tool.wrangler]
-name = "tiny-office"
-main = "worker.py"
-compatibility_date = "2024-12-01"
-compatibility_flags = ["python_workers"]
-
-[tool.wrangler.vars]
-ENVIRONMENT = "production"
-PYTHON_VERSION = "3.11"
-LLM_PROVIDER = "openai"
-PARALLEL = "3"
-BRAND_PROFILE = "We are a friendly company. Tone: warm, short, helpful. Reply in the customer's language."
-AUTO_SEND = "false"
-PM_REVIEW = "true"
-COFFEE_SECONDS = "12"
-PROJECTS_DIR = "./projects"
-EMAIL_POLL_SECONDS = "60"
-
-[[tool.wrangler.d1_databases]]
-binding = "DB"
-database_name = "tiny-office-db"
-database_id = "a58a55cf-50ce-48ea-b8f4-751fbb89928a"
-
-[[tool.wrangler.kv_namespaces]]
-binding = "R2"
-id = "c257a1173bc644ccbd9e59f175c706ea"
-
-[[tool.wrangler.queues]]
-binding = "TASK_QUEUE"
-queue_name = "tiny-office-tasks"
-
-[[tool.wrangler.queues]]
-binding = "EMAIL_QUEUE"
-queue_name = "tiny-office-emails"
-
-[tool.wrangler.triggers]
-crons = ["*/5 * * * *"]
-
-[tool.wrangler.build]
-command = "pip install -r requirements.txt && python -m compileall ."
-
-[tool.wrangler.env.production]
-vars = { 
-  ENVIRONMENT = "production",
-  PYTHON_VERSION = "3.11",
-  LLM_PROVIDER = "openai",
-  PARALLEL = "3",
-  BRAND_PROFILE = "We are a friendly company. Tone: warm, short, helpful. Reply in the customer's language.",
-  AUTO_SEND = "false",
-  PM_REVIEW = "true",
-  COFFEE_SECONDS = "12",
-  PROJECTS_DIR = "./projects",
-  EMAIL_POLL_SECONDS = "60"
-}
-
-[[tool.wrangler.env.production.d1_databases]]
-binding = "DB"
-database_name = "tiny-office-db"
-database_id = "a58a55cf-50ce-48ea-b8f4-751fbb89928a"
-
-[[tool.wrangler.env.production.kv_namespaces]]
-binding = "R2"
-id = "c257a1173bc644ccbd9e59f175c706ea"
-
-[tool.wrangler.env.production.queues]
-TASK_QUEUE = { binding = "TASK_QUEUE", queue_name = "tiny-office-tasks" }
-EMAIL_QUEUE = { binding = "EMAIL_QUEUE", queue_name = "tiny-office-emails" }
-
-[tool.wrangler.env.production.triggers]
-crons = ["*/5 * * * *"]
