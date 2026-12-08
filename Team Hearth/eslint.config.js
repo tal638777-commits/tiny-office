@@ -1,39 +1,36 @@
-import js from "@eslint/js";
-import globals from "globals";
-import reactHooks from "eslint-plugin-react-hooks";
-import reactRefresh from "eslint-plugin-react-refresh";
-import tseslint from "typescript-eslint";
+import js from '@eslint/js';
+import typescriptEslint from 'typescript-eslint';
+import reactPlugin from 'eslint-plugin-react-hooks';
+import reactRefresh from 'eslint-plugin-react-refresh';
 
-export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi"] },
+const reactHooksRules = reactPlugin.configs.recommended.rules;
+
+const config = [
+  { ignores: ['dist/', 'node_modules/', 'android/', '.gradle/'] },
+  js.configs.recommended,
+  ...typescriptEslint.configs.recommended,
   {
-    extends: [js.configs.recommended, ...tseslint.configs.recommended],
-    files: ["**/*.{ts,tsx}"],
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
       ecmaVersion: 2020,
-      globals: globals.browser,
+      globals: { browser: true, es2020: true },
+      parser: typescriptEslint.parser,
+      parserOptions: { ecmaVersion: 2020, sourceType: 'module' },
     },
+    settings: { react: { version: '19' } },
     plugins: {
-      "react-hooks": reactHooks,
-      "react-refresh": reactRefresh,
+      'react-hooks': reactPlugin,
+      'react-refresh': reactRefresh,
     },
     rules: {
-      ...reactHooks.configs.recommended.rules,
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: [
-            {
-              name: "server-only",
-              message:
-                "TanStack Start does not use the Next.js `server-only` package. Rename the module to `*.server.ts` or mark it with `@tanstack/react-start/server-only`.",
-            },
-          ],
-        },
+      ...reactHooksRules,
+      'react-refresh/only-export-components': [
+        'warn',
+        { allowConstantExport: true },
       ],
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
-      "@typescript-eslint/no-unused-vars": "off",
-      "no-empty": ["error", { allowEmptyCatch: true }],
+      'react/no-unescaped-entities': 'off',
     },
   },
-);
+];
+
+export default config;

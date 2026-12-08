@@ -6,6 +6,19 @@
     "androidScheme": "https"
   },
   "android": {
-    "allowMixedContent": false
+    "buildOptions": {
+      "keystorePath": "../release-key.keystore",
+      "keystorePassword": "",
+      "keystoreAlias": "",
+      "keystoreAliasPassword": ""
+    }
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2000,
+      "launchAutoHide": true,
+      "backgroundColor": "#1e1e2e",
+      "showSpinner": false
+    }
   }
 }
