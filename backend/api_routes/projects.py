@@ -140,8 +140,8 @@ async def reveal_project(slug: str, admin: bool = Depends(require_admin), reques
         else:
             subprocess.run(["xdg-open", str(project_path)], check=False)
         return {"success": True}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500, detail="Failed to reveal project folder")
 
 
 @router.post("/api/projects/{slug}/save-files")
