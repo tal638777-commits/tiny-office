@@ -5,7 +5,7 @@ except the initial setup (when no admin password is configured yet).
 """
 import time
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from typing import Optional
@@ -76,7 +76,7 @@ async def auth_setup(data: AdminSetup, request: Request):
         )
 
     settings.admin_password_hash = hash_password(data.password)
-    settings.updated_at = datetime.now()
+    settings.updated_at = datetime.now(timezone.utc)
 
     if storage.save("settings.json", settings.to_dict()):
         return {"success": True, "message": "Admin password set successfully"}
@@ -107,7 +107,13 @@ async def auth_login(data: AdminLogin, request: Request):
     jwt_secret = os.getenv("JWT_SECRET")
     if not jwt_secret:
         raise HTTPException(status_code=500, detail="JWT_SECRET not configured")
-    token = jwt.sign({"sub": "admin", "iat": int(time.time())}, jwt_secret, { expiresIn: '24h' })
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": "admin",
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(hours=24)).timestamp()),
+    }
+    token = jwt.encode(payload, jwt_secret, algorithm="HS256")
     return AdminToken(token=token)
 
 
@@ -127,7 +133,7 @@ async def auth_change_password(
         )
 
     settings.admin_password_hash = hash_password(data.password)
-    settings.updated_at = datetime.now()
+    settings.updated_at = datetime.now(timezone.utc)
 
     if storage.save("settings.json", settings.to_dict()):
         return {"success": True, "message": "Admin password changed successfully"}
