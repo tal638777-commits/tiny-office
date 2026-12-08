@@ -6,14 +6,6 @@ import os
 
 router = APIRouter()
 
-# This will be set by the main app
-app_state = {}
-
-
-def set_app_state(state: dict):
-    global app_state
-    app_state = state
-
 
 def _map_task_status(backend_status: str) -> str:
     """Map backend task status to frontend expected status"""
@@ -46,7 +38,7 @@ def _transform_task_for_frontend(task: dict) -> dict:
     """Transform backend task dict to frontend expected format"""
     # Map status
     frontend_status = _map_task_status(task.get("status", "pending"))
-    
+
     # Create transformed task with frontend-expected fields
     return {
         "id": task.get("id"),
@@ -85,34 +77,34 @@ def _transform_agent_for_frontend(agent: dict) -> dict:
 
 
 @router.get("/")
-async def index():
+async def index(request: Request):
     """Serve the main UI"""
-    static_dir = app_state.get("static_dir", "static")
+    static_dir = request.app.state.static_dir
     return FileResponse(os.path.join(static_dir, "index.html"))
 
 
 @router.get("/api/state")
-async def get_state(since: int = 0):
+async def get_state(request: Request, since: int = 0):
     """Get current office state"""
-    agent_manager = app_state.get("agent_manager")
-    general_manager = app_state.get("general_manager")
-    
+    agent_manager = request.app.state.agent_manager
+    general_manager = request.app.state.general_manager
+
     if not agent_manager:
         return {"error": "Not initialized"}
-    
+
     agents = agent_manager.list_agents()
     tasks = list(agent_manager.tasks.values())
-    
+
     # Filter tasks by timestamp
     filtered_tasks = [t.to_dict() for t in tasks if t.updated_at.timestamp() > since]
-    
+
     # Transform for frontend
     transformed_agents = [_transform_agent_for_frontend(a) for a in agents]
     transformed_tasks = [_transform_task_for_frontend(t) for t in filtered_tasks]
-    
+
     # Generate event_id (simple incrementing counter for now)
     event_id = int(datetime.now().timestamp() * 1000)
-    
+
     # Create events from recent task changes (simplified)
     events = []
     for task in filtered_tasks:
@@ -123,7 +115,7 @@ async def get_state(since: int = 0):
             "timestamp": int(task.get("updated_at", datetime.now()).timestamp() if isinstance(task.get("updated_at"), str) else datetime.now().timestamp()),
         })
         event_id += 1
-    
+
     return {
         "agents": transformed_agents,
         "tasks": transformed_tasks,
@@ -134,22 +126,22 @@ async def get_state(since: int = 0):
 
 
 @router.get("/api/board")
-async def get_board():
+async def get_board(request: Request):
     """Get board data for Kanban and Calendar views"""
-    agent_manager = app_state.get("agent_manager")
-    project_storage = app_state.get("project_storage")
-    
+    agent_manager = request.app.state.agent_manager
+    project_storage = request.app.state.project_storage
+
     if not agent_manager or not project_storage:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     from ..models.task import TaskStatus
-    
+
     tasks = list(agent_manager.tasks.values())
     projects = project_storage.list_projects()
-    
+
     # Transform tasks for frontend
     transformed_tasks = [_transform_task_for_frontend(t.to_dict()) for t in tasks]
-    
+
     # Transform projects for frontend
     transformed_projects = []
     for project in projects:
@@ -170,7 +162,7 @@ async def get_board():
             "created_at": project.get("created_at"),
             "updated_at": project.get("updated_at"),
         })
-    
+
     return {
         "tasks": transformed_tasks,
         "projects": transformed_projects,
