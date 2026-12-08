@@ -120,7 +120,7 @@ async def auth_login(data: AdminLogin, request: Request):
 
 @router.post("/api/auth/change-password")
 async def auth_change_password(
-    data: AdminSetup, request: Request, admin: bool = Depends(require_admin)
+    data: AdminSetup, request: Request, _: bool = Depends(require_admin)
 ):
     """Change the admin password. Requires admin authentication."""
     settings = request.app.state.settings
