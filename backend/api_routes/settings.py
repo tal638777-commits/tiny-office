@@ -7,13 +7,6 @@ from ..auth import require_admin
 
 router = APIRouter()
 
-app_state = {}
-
-
-def set_app_state(state: dict):
-    global app_state
-    app_state = state
-
 
 class AIProviderConfig(BaseModel):
     provider: str
@@ -26,20 +19,20 @@ class AIProviderConfig(BaseModel):
 
 
 @router.get("/api/settings")
-async def get_settings():
-    settings = app_state.get("settings")
+async def get_settings(request: Request):
+    settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")
     return settings.mask_secrets()
 
 
 @router.post("/api/settings")
-async def save_settings(updates: Dict[str, Any], admin: bool = Depends(require_admin)):
-    settings = app_state.get("settings")
-    storage = app_state.get("storage")
+async def save_settings(updates: Dict[str, Any], admin: bool = Depends(require_admin), request: Request):
+    settings = request.app.state.settings
+    storage = request.app.state.storage
     if not settings or not storage:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     for key, value in updates.items():
         if hasattr(settings, key):
             if key == "ai_providers" and isinstance(value, dict):
@@ -49,9 +42,9 @@ async def save_settings(updates: Dict[str, Any], admin: bool = Depends(require_a
                 }
             else:
                 setattr(settings, key, value)
-    
+
     settings.updated_at = settings.updated_at.__class__.now()
-    
+
     if storage.save("settings.json", settings.to_dict()):
         return settings.mask_secrets()
     else:
@@ -59,21 +52,21 @@ async def save_settings(updates: Dict[str, Any], admin: bool = Depends(require_a
 
 
 @router.get("/api/models")
-async def list_models(provider: str):
+async def list_models(provider: str, request: Request):
     from ..ai_providers.factory import AIProviderFactory
     from ..models.settings import AIProviderConfig
-    
-    settings = app_state.get("settings")
+
+    settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     provider_config = settings.ai_providers.get(provider)
     if not provider_config or not provider_config.enabled:
         raise HTTPException(status_code=400, detail="Provider not configured")
-    
+
     if not provider_config.api_key and provider != "ollama":
         raise HTTPException(status_code=400, detail="API key not set")
-    
+
     try:
         provider_instance = AIProviderFactory.create(
             provider,
@@ -88,21 +81,21 @@ async def list_models(provider: str):
 
 
 @router.post("/api/test/{what}")
-async def test_connection(what: str, admin: bool = Depends(require_admin)):
+async def test_connection(what: str, admin: bool = Depends(require_admin), request: Request):
     from ..ai_providers.factory import AIProviderFactory
     from ..models.settings import AIProviderConfig
-    
-    settings = app_state.get("settings")
+
+    settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     if what not in settings.ai_providers:
         raise HTTPException(status_code=404, detail="Provider not found")
-    
+
     provider_config = settings.ai_providers[what]
     if not provider_config.enabled:
         raise HTTPException(status_code=400, detail="Provider disabled")
-    
+
     try:
         provider_instance = AIProviderFactory.create(
             what,
@@ -117,28 +110,28 @@ async def test_connection(what: str, admin: bool = Depends(require_admin)):
 
 
 @router.post("/api/pull")
-async def pull_model(model: str = "", admin: bool = Depends(require_admin)):
-    settings = app_state.get("settings")
+async def pull_model(model: str = "", admin: bool = Depends(require_admin), request: Request):
+    settings = request.app.state.settings
     if not settings:
         raise HTTPException(status_code=503, detail="Not initialized")
-    
+
     if settings.default_provider != "ollama":
         raise HTTPException(status_code=400, detail="Only Ollama supports model pulling")
-    
+
     ollama_config = settings.ai_providers.get("ollama")
     if not ollama_config:
         raise HTTPException(status_code=400, detail="Ollama not configured")
-    
+
     from ..ai_providers.ollama import OllamaProvider
     provider = OllamaProvider(
         api_key=ollama_config.api_key,
         base_url=ollama_config.base_url,
         model=ollama_config.model,
     )
-    
+
     target_model = model or ollama_config.model
     success = await provider.pull_model(target_model)
-    
+
     if success:
         # Update available models
         models = await provider.list_models()
