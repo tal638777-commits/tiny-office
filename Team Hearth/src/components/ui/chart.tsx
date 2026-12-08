@@ -8,7 +8,7 @@ interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ className, children, config, ...props }, ref) => (
-    <div ref={ref} className={cn("w-full h-full [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve[stroke='#ccc']]:stroke-border [&_.recharts-dot[stroke='#ccc']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border/50 [&_.recharts-radial-bar-background-sector[fill='#ccc']]:fill-muted [&_.recharts-rectangle[stroke='#ccc']]:stroke-transparent [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector[stroke='#ccc']]:stroke-transparent [&_.recharts-sector[stroke='#ccc']]:stroke-transparent [&_.recharts-surface]:outline-none", className)} {...props}>
+    <div ref={ref} className={cn("w-full h-full [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve[stroke='#ccc']]:stroke-transparent [&_.recharts-dot[stroke='#ccc']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border/50 [&_.recharts-radial-bar-background-sector[fill='#ccc']]:fill-muted [&_.recharts-rectangle[stroke='#ccc']]:stroke-transparent [&_.recharts-sector[stroke='#ccc']]:stroke-transparent [&_.recharts-surface]:outline-none", className)} {...props}>
       {React.Children.map(children, (child) =>
         React.isValidElement(child) && (config || child.props.config)
           ? React.cloneElement(child, { config: { ...config, ...child.props.config } })
