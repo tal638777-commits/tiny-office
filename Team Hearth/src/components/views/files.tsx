@@ -1,138 +1,134 @@
-import { useRef, useState } from "react";
 import { useApp } from "@/lib/app-context";
-import { type TeamFile } from "@/lib/sample-data";
-import { fileUrl } from "@/lib/api";
-import { Card } from "../ui-bits";
-import { ViewHeader } from "./_header";
-import { FileText, ImageIcon, Sheet, Presentation, FileType, Upload, Trash2, Cloud, HardDrive } from "lucide-react";
-import { toast } from "sonner";
-
-const ICONS: Record<TeamFile["kind"], React.ComponentType<{ className?: string }>> = {
-  doc: FileText,
-  image: ImageIcon,
-  sheet: Sheet,
-  slide: Presentation,
-  pdf: FileType,
-  other: FileText,
-};
+import { cn } from "@/lib/utils";
+import { Plus, Search, File, Folder, MoreHorizontal, Download, Trash2, Eye, Share2, Clock, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useState } from "react";
+import { format, formatDistanceToNow } from "date-fns";
 
 export function FilesView() {
-  const { users, adminConfig, files, uploadFile, deleteFile } = useApp();
-  const drive = adminConfig.googleDriveConnected;
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = files.find((file) => file.id === selectedId) || files[0] || null;
-  const selectedOwner = selected ? users.find((user) => user.id === selected.ownerId) : null;
+  const { files, uploadFile, deleteFile } = useApp();
+  const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+  const [sortBy, setSortBy] = useState<"name" | "date" | "size">("date");
 
-  const onPick = () => inputRef.current?.click();
-  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setUploading(true);
-    try {
-      await uploadFile(f);
-      toast.success(`Uploaded ${f.name}`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setUploading(false);
-      if (inputRef.current) inputRef.current.value = "";
-    }
+  const filteredFiles = files.filter((f) =>
+    f.name.toLowerCase().includes(search.toLowerCase())
+  ).sort((a, b) => {
+    if (sortBy === "name") return a.name.localeCompare(b.name);
+    if (sortBy === "date") return new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime();
+    return b.size - a.size;
+  });
+
+  const formatSize = (bytes: number) => {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   };
 
   return (
-    <div className="h-full flex flex-col">
-      <input ref={inputRef} type="file" className="hidden" onChange={onFile} />
-      <ViewHeader
-        eyebrow="FILES"
-        title="All your work, in one place."
-        subtitle={drive ? "Google Drive connected · Local fallback active" : "Local storage · Drive not configured"}
-        actions={
-          <button
-            onClick={onPick}
-            disabled={uploading}
-            className="flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-brand-foreground disabled:opacity-60"
-          >
-            <Upload className="size-3.5" /> {uploading ? "Uploading…" : "Upload"}
-          </button>
-        }
-      />
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="vo-page-grid">
-        <Card className="overflow-hidden min-w-0">
-          <div className="grid grid-cols-[minmax(0,1fr)_120px_140px_120px_60px] gap-3 px-4 py-2.5 border-b border-border bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-            <div>Name</div>
-            <div>Source</div>
-            <div>Owner</div>
-            <div>Modified</div>
-            <div className="text-right">Size</div>
+    <TooltipProvider>
+      <div className="flex h-full w-full flex-col">
+        <div className="flex h-12 items-center justify-between border-b px-4">
+          <div className="flex items-center gap-4">
+            <h2 className="text-lg font-semibold">Files</h2>
+            <Input
+              placeholder="Search files..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-64"
+            />
+            <div className="flex items-center gap-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant={viewMode === "grid" ? "default" : "outline"} size="icon" onClick={() => setViewMode("grid")}><Folder className="h-4 w-4" /></Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Grid</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant={viewMode === "list" ? "default" : "outline"} size="icon" onClick={() => setViewMode("list")}><File className="h-4 w-4" /></Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">List</TooltipContent>
+              </Tooltip>
+            </div>
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as any)} className="h-8 px-2 text-sm border rounded-md bg-background">
+              <option value="date">Date</option>
+              <option value="name">Name</option>
+              <option value="size">Size</option>
+            </select>
           </div>
-          {files.map((f) => {
-            const Icon = ICONS[f.kind];
-            const owner = users.find((u) => u.id === f.ownerId);
-            return (
-              <div
-                key={f.id}
-                onClick={() => setSelectedId(f.id)}
-                className={`group grid cursor-pointer grid-cols-[minmax(0,1fr)_120px_140px_120px_60px] gap-3 px-4 py-2.5 border-b border-border/60 last:border-0 items-center hover:bg-muted/30 transition text-sm ${selected?.id === f.id ? "bg-cyan-500/5" : ""}`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="size-8 rounded-md bg-muted grid place-items-center text-muted-foreground">
-                    <Icon className="size-4" />
-                  </div>
-                  {f.url ? (
-                    <a
-                      href={f.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="truncate hover:text-brand hover:underline"
-                    >
-                      {f.name}
-                    </a>
-                  ) : (
-                    <span className="truncate">{f.name}</span>
-                  )}
-                </div>
-                <div className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
-                  {f.source === "drive" ? <Cloud className="size-3.5" /> : <HardDrive className="size-3.5" />}
-                  {f.source === "drive" ? "Drive" : "Local"}
-                </div>
-                <div className="text-xs text-muted-foreground truncate">{owner?.name ?? "—"}</div>
-                <div className="text-xs text-muted-foreground">{f.modified}</div>
-                <div className="flex items-center justify-end gap-2">
-                  <span className="text-[10px] text-muted-foreground font-mono">{f.size}</span>
-                  <button
-                    onClick={(event) => { event.stopPropagation(); deleteFile(f.id); }}
-                    className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition"
-                    title="Delete"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-          {!files.length && <div className="px-6 py-16 text-center text-sm text-muted-foreground">No files yet. Upload the first file for your office.</div>}
-        </Card>
-        <aside className="vo-right-rail">
-          <Card className="p-5">
-            <h3 className="vo-section-title">File details</h3>
-            {selected ? <div className="mt-5">
-              <div className="grid aspect-[4/3] place-items-center rounded-lg border border-border bg-muted/20"><FileText className="size-12 text-cyan-400/70" /></div>
-              <h4 className="mt-4 truncate text-sm font-semibold">{selected.name}</h4>
-              <dl className="mt-4 space-y-3 text-xs">
-                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Owner</dt><dd>{selectedOwner?.name || "Unknown"}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Modified</dt><dd>{selected.modified}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Size</dt><dd>{selected.size}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Storage</dt><dd>{selected.source === "drive" ? "Google Drive" : "V-Office"}</dd></div>
-              </dl>
-              {selected.url && <a className="vo-primary-button mt-5 w-full justify-center" href={fileUrl(selected.url)} target="_blank" rel="noreferrer">Open file</a>}
-            </div> : <p className="mt-4 text-xs text-muted-foreground">Select a file to inspect its details.</p>}
-          </Card>
-        </aside>
+          <Button variant="outline" onClick={() => {}}><Plus className="h-4 w-4" /><span>Upload</span></Button>
+        </div>
+
+        <div className="flex-1 overflow-auto p-4">
+          {viewMode === "grid" ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredFiles.map((file) => (
+                <Card key={file.id}>
+                  <CardContent className="flex flex-col items-center gap-3 p-4">
+                    <div className="h-16 w-16 rounded-lg bg-muted/50 flex items-center justify-center">
+                      <File className="h-8 w-8 text-muted-foreground" />
+                    </div>
+                    <p className="text-sm font-medium text-center truncate w-full">{file.name}</p>
+                    <p className="text-xs text-muted-foreground">{formatSize(file.size)}</p>
+                    <div className="flex gap-2 w-full">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="outline" size="sm"><Download className="h-3 w-3" /><span>Download</span></Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">Download</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="outline" size="sm" className="text-red-400"><Trash2 className="h-3 w-3" /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">Delete</TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filteredFiles.map((file) => (
+                <Card key={file.id}>
+                  <CardContent className="flex items-center justify-between p-3">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <File className="h-5 w-5 text-muted-foreground" />
+                      <div className="min-w-0">
+                        <p className="font-medium truncate">{file.name}</p>
+                        <p className="text-xs text-muted-foreground">{formatSize(file.size)} • {formatDistanceToNow(new Date(file.uploadedAt), { addSuffix: true })}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon"><Download className="h-4 w-4" /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="left">Download</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="text-red-400"><Trash2 className="h-4 w-4" /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="left">Delete</TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       </div>
-    </div>
+    </TooltipProvider>
   );
 }
