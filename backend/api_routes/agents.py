@@ -140,7 +140,7 @@ async def get_agent_stats(agent_id: str, request: Request):
 
 
 @router.get("/api/agents/{agent_id}/chat")
-async def get_agent_chat(agent_id: str, limit: int = 50, request: Request):
+async def get_agent_chat(request: Request, agent_id: str, limit: int = 50):
     agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
