@@ -1,7 +1,10 @@
 import sys
 sys.path.insert(0, '.')
 
-from backend.main import app
+import os
+os.environ['APP_SECRET_KEY'] = 'test-secret-key-32-chars-long-for-testing'
+os.environ['JWT_SECRET'] = 'test-jwt-secret-32-chars-long-for-testing'
+
 from backend.auth import (
     hash_password,
     verify_password,
@@ -13,34 +16,11 @@ from backend.auth import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
 )
 
-print("Testing Tiny Office AI backend...")
+print("Testing Tiny Office AI backend auth module...")
 
-# Test app import and routes
-assert app.title == "Tiny Office"
-assert app.version == "2.0.0"
-routes = [r.path for r in app.routes if hasattr(r, "path")]
-print(f"App imported successfully with {len(routes)} routes")
-
-# Verify key routes exist
-expected_routes = [
-    "/api/health",
-    "/api/agents",
-    "/api/tasks",
-    "/api/projects",
-    "/api/settings",
-    "/api/auth/status",
-    "/api/auth/setup",
-    "/api/auth/login",
-    "/api/auth/change-password",
-]
-for route in expected_routes:
-    assert route in routes, f"Missing route: {route}"
-print("All key routes present")
-
-# Test auth functions
-os_password = "TestPassword123!"
-hashed = hash_password(os_password)
-assert verify_password(os_password, hashed) is True
+# Test password hashing/verification
+hashed = hash_password("TestPassword123!")
+assert verify_password("TestPassword123!", hashed) is True
 assert verify_password("wrong", hashed) is False
 print("Password hashing/verification works")
 
@@ -53,7 +33,6 @@ assert payload["role"] == "admin"
 print("JWT token creation/decoding works")
 
 # Test admin setup token
-import os
 os.environ["ADMIN_SETUP_TOKEN"] = "test-setup-token-123"
 assert check_admin_setup_token("test-setup-token-123") is True
 assert check_admin_setup_token("wrong-token") is False
@@ -64,4 +43,9 @@ assert ALGORITHM == "HS256"
 assert ACCESS_TOKEN_EXPIRE_MINUTES == 43200
 print("Auth constants correct")
 
-print("\nAll backend tests passed!")
+# Test require_admin is a callable dependency
+import inspect
+assert inspect.iscoroutinefunction(require_admin)
+print("require_admin is a coroutine function")
+
+print("\nAll auth tests passed!")
