@@ -1,4 +1,5 @@
 """Settings API routes"""
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
@@ -43,9 +44,10 @@ async def save_settings(updates: Dict[str, Any], request: Request, admin: bool =
             else:
                 setattr(settings, key, value)
 
-    settings.updated_at = settings.updated_at.__class__.now()
+    settings.updated_at = datetime.now(timezone.utc)
 
-    if storage.save("settings.json", settings.to_dict()):
+    # Save without secrets - secrets come from environment variables
+    if storage.save("settings.json", settings.to_persisted_dict()):
         return settings.mask_secrets()
     else:
         raise HTTPException(status_code=500, detail="Failed to save settings")
