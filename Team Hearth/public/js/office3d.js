@@ -502,7 +502,7 @@ export function destroy() {
 // Expose API lazy methods
 (window as any).office3d = {
   update,
-  loadModel: (name: string, url: string, opts: any) => {
+  loadModel: (name: string, url: string, opts: Record<string, any>) => {
     if (!initialized) {
       pendingModels.push({ name, url, opts });
       return Promise.resolve(null);

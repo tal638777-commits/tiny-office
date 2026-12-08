@@ -14,15 +14,16 @@ export function Office3DScene() {
   const animationIdRef = useRef<number>(0);
 
   const handleResize = useCallback(() => {
+    const container = containerRef.current;
     const camera = cameraRef.current;
     const renderer = rendererRef.current;
     const composer = composerRef.current;
-    if (!camera || !renderer || !composer) return;
+    if (!camera || !renderer || !composer || !container) return;
 
-    camera.aspect = containerRef.current?.clientWidth / containerRef.current?.clientHeight || 1;
+    camera.aspect = container.clientWidth / container.clientHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(containerRef.current?.clientWidth || 0, containerRef.current?.clientHeight || 0);
-    composer.setSize(containerRef.current?.clientWidth || 0, containerRef.current?.clientHeight || 0);
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    composer.setSize(container.clientWidth, container.clientHeight);
   }, []);
 
   useEffect(() => {
@@ -115,7 +116,11 @@ export function Office3DScene() {
         animationIdRef.current = 0;
         composerRef.current?.dispose();
         rendererRef.current?.dispose();
-        containerRef.current?.removeChild(renderer.domElement);
+        const container = containerRef.current;
+        const renderer = rendererRef.current;
+        if (container && renderer && renderer.domElement.parentNode === container) {
+          container.removeChild(renderer.domElement);
+        }
         sceneRef.current = null;
         cameraRef.current = null;
         rendererRef.current = null;
