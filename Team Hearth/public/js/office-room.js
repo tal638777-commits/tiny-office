@@ -169,7 +169,7 @@ function buildBookshelf() {
     while (x < 0.8) {
       const bw = 0.1 + Math.random() * 0.12;
       const bh = 0.4 + Math.random() * 0.2;
-      const b = box(bw, bh, 0.4, new THREE.MeshStandardMaterial({ color: bookColors[(Math.random() * bookColors.length) | 0], roughness: 0.7 }));
+      const b = box(bw, bh, 0.4, new THREE.MeshStandardMaterial({ color: bookColors[(Math.random() * bookColors.length) | 0], roughness: 0.7 })));
       b.position.set(x + bw / 2, y - 0.05 - (0.6 - bh) / 2, 0);
       g.add(b);
       x += bw + 0.02;
