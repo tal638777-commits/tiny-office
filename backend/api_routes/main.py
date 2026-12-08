@@ -168,9 +168,3 @@ async def get_board(request: Request):
         "projects": transformed_projects,
         "timestamp": int(datetime.now().timestamp()),
     }
-
-
-@router.get("/api/health")
-async def health():
-    """Health check endpoint"""
-    return {"status": "healthy", "timestamp": datetime.now().isoformat()}
