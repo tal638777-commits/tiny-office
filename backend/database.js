@@ -18,7 +18,8 @@ function makeLibsqlAdapter(client) {
     run(sql, params, cb) { const n = norm(params, cb); enqueue(async () => { try { const rs = await client.execute({ sql, args: n.params }); if (n.cb) n.cb.call({ lastID: rs.lastInsertRowid != null ? Number(rs.lastInsertRowid) : undefined, changes: rs.rowsAffected }, null); } catch (e) { if (n.cb) n.cb.call({}, e); else console.error('[db.run]', e.message); } }); },
     get(sql, params, cb) { const n = norm(params, cb); enqueue(async () => { try { const rs = await client.execute({ sql, args: n.params }); if (n.cb) n.cb(null, rs.rows[0] ? rowToObj(rs.columns, rs.rows[0]) : undefined); } catch (e) { if (n.cb) n.cb(e); } }); },
     all(sql, params, cb) { const n = norm(params, cb); enqueue(async () => { try { const rs = await client.execute({ sql, args: n.params }); if (n.cb) n.cb(null, rs.rows.map((r) => rowToObj(rs.columns, r))); } catch (e) { if (n.cb) n.cb(e, []); } }); },
-    serialize(fn) { if (fn) fn(); }
+    serialize(fn) { if (fn) fn(); },
+    close(cb) { if (cb) cb(null); }
   };
 }
 
@@ -93,4 +94,25 @@ function initDb() {
   });
 }
 
+function closeDb() {
+  return new Promise((resolve) => {
+    if (db) {
+      db.close((err) => {
+        if (err) console.error('[db] Error closing database:', err.message);
+        resolve();
+      });
+    } else {
+      resolve();
+    }
+  });
+}
+
+process.on('SIGINT', () => {
+  closeDb().then(() => process.exit(0));
+});
+process.on('SIGTERM', () => {
+  closeDb().then(() => process.exit(0));
+});
+
 module.exports = db;
+module.exports.closeDb = closeDb;
