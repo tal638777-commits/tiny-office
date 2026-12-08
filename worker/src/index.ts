@@ -35,16 +35,23 @@ app.use('*', cors({
 }))
 app.use('*', prettyJSON())
 
+// Secure constant-time token comparison
+function secureCompare(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let result = 0
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  }
+  return result === 0
+}
+
 app.use('/api/*', async (c, next) => {
   if (c.req.path === '/api/health') return next()
   const expected = c.env.ADMIN_TOKEN || ''
   const authorization = c.req.header('Authorization') || ''
   const supplied = authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
   if (!expected) return c.json({ error: 'Worker ADMIN_TOKEN secret is not configured' }, 503)
-  let mismatch = supplied.length ^ expected.length
-  const length = Math.max(supplied.length, expected.length)
-  for (let i = 0; i < length; i += 1) mismatch |= (supplied.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0)
-  if (mismatch !== 0) return c.json({ error: 'Authentication required' }, 401)
+  if (!secureCompare(supplied, expected)) return c.json({ error: 'Authentication required' }, 401)
   return next()
 })
 
