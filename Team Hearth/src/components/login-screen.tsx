@@ -1,47 +1,99 @@
-import { useState } from "react";
 import { useApp } from "@/lib/app-context";
-import { DEFAULT_HQ, getSavedCreds, saveCreds } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { Building2, Lock, User, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { useState } from "react";
 
 export function LoginScreen() {
   const { login } = useApp();
-  const saved = getSavedCreds();
-  const [username, setUsername] = useState(saved?.username ?? "");
-  const [password, setPassword] = useState(saved?.password ?? "");
-  const [hq, setHq] = useState(saved?.hq || DEFAULT_HQ);
-  const [remember, setRemember] = useState(!!saved);
-  const [connecting, setConnecting] = useState(false);
+  const [serverUrl, setServerUrl] = useState("https://your-hq.onrender.com");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault(); setConnecting(true); setError("");
-    try { await login(username, password, hq); if (remember) saveCreds({ hq, username, password }); else saveCreds(null); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not connect to HQ"); }
-    finally { setConnecting(false); }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      await login(username, password, serverUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed");
+    } finally {
+      setLoading(false);
+    }
   };
+
   return (
-    <div className="vo-login-shell">
-      <section className="vo-login-visual">
-        <div className="vo-login-brand"><div className="vo-mark"><span>V</span></div><div><strong>V-OFFICE</strong><small>YOUR DIGITAL HEADQUARTERS</small></div></div>
-        <div className="vo-login-copy"><span>PRIVATE · PERSISTENT · TOGETHER</span><h1>Work together.<br /><em>From anywhere.</em></h1><p>A focused digital headquarters where your team can talk, plan, build, and stay connected.</p></div>
-        <div className="vo-login-mountains" aria-hidden="true" />
-      </section>
-      <section className="vo-login-form-wrap">
-        <form onSubmit={submit} className="vo-login-form">
-          <div className="vo-eyebrow">WELCOME BACK</div><h2>Enter headquarters</h2><p>Sign in with your private team credentials.</p>
-          <div className="mt-7 space-y-4">
-            <Field label="Headquarters Address" hint="Your team server"><input value={hq} onChange={(e) => setHq(e.target.value)} placeholder="https://your-hq.onrender.com" className="vo-field" required /></Field>
-            <Field label="Username"><input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Your username" className="vo-field" required /></Field>
-            <Field label="Password"><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="vo-field" required /></Field>
+    <div className="flex h-full w-full items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/20">
+            <Building2 className="h-7 w-7 text-primary" />
           </div>
-          <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-3.5 accent-cyan-400" />Remember me on this device</label>
-          {error && <div className="mt-4 rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-xs text-red-300">{error}</div>}
-          <button type="submit" disabled={connecting} className="vo-primary-button mt-6 w-full justify-center py-3 disabled:opacity-60">{connecting ? "Connecting…" : "Sign In"}</button>
-          <div className="mt-4 flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className="size-1.5 rounded-full bg-emerald-400" />Private team workspace</div>
-        </form>
-      </section>
+          <CardTitle>Virtual Office</CardTitle>
+          <CardDescription>Enter your headquarters</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="serverUrl">Headquarters Address</Label>
+              <Input
+                id="serverUrl"
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+                placeholder="https://your-hq.onrender.com"
+                disabled={loading}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="username">Username</Label>
+              <Input
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Enter your username"
+                disabled={loading}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            {error && <div className="text-sm text-red-400 text-center">{error}</div>}
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Enter Headquarters
+            </Button>
+          </form>
+          <Separator className="my-6" />
+          <p className="text-xs text-center text-muted-foreground">
+            Demo accounts: Arjun / Aviral / Pradhuman (password: password123)
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return <label className="block"><div className="mb-1.5 flex justify-between"><span className="text-xs font-medium">{label}</span>{hint && <span className="text-[10px] text-muted-foreground">{hint}</span>}</div>{children}</label>;
 }

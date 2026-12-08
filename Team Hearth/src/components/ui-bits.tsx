@@ -1,209 +1,202 @@
-import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { PresenceStatus, TeamUser } from "@/lib/sample-data";
-import { breathePhaseDelayMs, initPresenceTiming } from "@/lib/presence-timing";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Slider } from "@/components/ui/slider";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Toggle, ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableCaption } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { Menubar, MenubarContent, MenubarItem, MenubarTrigger } from "@/components/ui/menubar";
+import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger, NavigationMenuViewport } from "@/components/ui/navigation-menu";
+import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationPrevious, PaginationNext, PaginationEllipsis } from "@/components/ui/pagination";
+import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from "@/components/ui/carousel";
+import { ChartContainer, ChartTooltip, ChartLegend } from "@/components/ui/chart";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormDescription, FormMessage, useFormContext } from "@/components/ui/form";
+import { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator } from "@/components/ui/input-otp";
+import { DatePicker, DateRangePicker } from "@/components/ui/date-picker";
+import { Calendar } from "@/components/ui/calendar";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerTrigger, DrawerClose } from "@/components/ui/drawer";
 
-const PRESENCE_DESCRIPTIONS: Record<PresenceStatus, string> = {
-  online: "Online — available for chat and calls",
-  offline: "Offline — not connected right now",
+// Re-export all UI components for easy importing
+export {
+  Button,
+  Input,
+  Label,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Badge,
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  Separator,
+  ScrollArea,
+  Switch,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Slider,
+  Textarea,
+  Checkbox,
+  RadioGroup,
+  RadioGroupItem,
+  Toggle,
+  ToggleGroup,
+  ToggleGroupItem,
+  Progress,
+  Skeleton,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableCaption,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger,
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+  Alert,
+  AlertTitle,
+  AlertDescription,
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogTrigger,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+  Menubar,
+  MenubarContent,
+  MenubarItem,
+  MenubarTrigger,
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  NavigationMenuViewport,
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationEllipsis,
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+  ChartContainer,
+  ChartTooltip,
+  ChartLegend,
+  ResizablePanelGroup,
+  ResizablePanel,
+  ResizableHandle,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+  Command,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandShortcut,
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormDescription,
+  FormMessage,
+  useFormContext,
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+  InputOTPSeparator,
+  DatePicker,
+  DateRangePicker,
+  Calendar,
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerTrigger,
+  DrawerClose,
 };
-
-// Publish the shared presence timing config as CSS custom properties so
-// keyframes in styles.css stay in lockstep with the numbers used by React.
-initPresenceTiming();
-
-export function PresenceDot({
-  status,
-  className,
-  ring = true,
-  showTooltip = true,
-}: {
-  status: PresenceStatus;
-  className?: string;
-  ring?: boolean;
-  showTooltip?: boolean;
-}) {
-  const cssVar = status === "online" ? "var(--presence-online)" : "var(--presence-offline)";
-
-  // Pulse-then-settle on status change (skip first mount).
-  const prev = useRef<PresenceStatus | null>(null);
-  const [pulseKey, setPulseKey] = useState(0);
-  useEffect(() => {
-    if (prev.current !== null && prev.current !== status) {
-      setPulseKey((k) => k + 1);
-    }
-    prev.current = status;
-  }, [status]);
-
-  const animate = pulseKey > 0;
-
-  // Phase-lock the continuous breathe animation across every dot in the app
-  // (sidebar, roster, call tiles) using a shared clock offset.
-  const breatheDelay = status === "online" ? `${breathePhaseDelayMs()}ms` : undefined;
-
-  const [tooltipOpen, setTooltipOpen] = useState(false);
-  const tooltipId = useId();
-  const description = PRESENCE_DESCRIPTIONS[status];
-
-  return (
-    <span
-      role="img"
-      aria-label={`status: ${status}`}
-      aria-describedby={showTooltip ? tooltipId : undefined}
-      tabIndex={showTooltip ? 0 : -1}
-      className={cn(
-        "relative inline-flex size-2.5 items-center justify-center align-middle outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-1)] focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-full",
-        className,
-      )}
-      onMouseEnter={() => setTooltipOpen(true)}
-      onMouseLeave={() => setTooltipOpen(false)}
-      onFocus={() => setTooltipOpen(true)}
-      onBlur={() => setTooltipOpen(false)}
-    >
-      {/* Expanding halo — plays once per status change */}
-      {animate && (
-        <span
-          key={`halo-${pulseKey}`}
-          aria-hidden
-          className="absolute inset-0 rounded-full presence-halo"
-          style={{ background: cssVar }}
-        />
-      )}
-      {/* Dot core — gentle scale-settle on change; continuous soft breathe for online */}
-      <span
-        key={`core-${status}-${pulseKey}`}
-        className={cn(
-          "relative inline-block size-full rounded-full presence-core",
-          status === "online" && "presence-breathe",
-          ring && "ring-2 ring-background",
-        )}
-        style={{
-          background: cssVar,
-          boxShadow: `0 0 0 0 ${cssVar}`,
-          animationDelay: breatheDelay,
-        }}
-      />
-      {/* Hover / focus tooltip explaining the exact status meaning */}
-      {showTooltip && tooltipOpen && (
-        <span
-          id={tooltipId}
-          role="tooltip"
-          className="absolute left-1/2 top-full z-50 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-border/60 bg-popover px-2 py-1 text-[10px] text-popover-foreground shadow-lg animate-scale-in origin-top"
-        >
-          {description}
-        </span>
-      )}
-    </span>
-  );
-}
-
-const PRESENCE_LABELS: Record<PresenceStatus, string> = {
-  online: "Online",
-  offline: "Offline",
-};
-
-/**
- * Compact legend explaining what each presence dot color means.
- * Uses the same `PresenceDot` so users see the exact colors + animations
- * that appear next to teammates.
- */
-export function PresenceLegend({
-  className,
-  orientation = "horizontal",
-}: {
-  className?: string;
-  orientation?: "horizontal" | "vertical";
-}) {
-  const statuses: PresenceStatus[] = ["online", "offline"];
-  return (
-    <div
-      role="list"
-      aria-label="Presence status legend"
-      className={cn(
-        "flex text-[10px] text-muted-foreground",
-        orientation === "horizontal"
-          ? "flex-wrap items-center gap-x-3 gap-y-1"
-          : "flex-col gap-1",
-        className,
-      )}
-    >
-      {statuses.map((s) => (
-        <div key={s} role="listitem" className="flex items-center gap-1.5">
-          <PresenceDot status={s} ring={false} className="size-2" showTooltip={false} />
-          <span>{PRESENCE_LABELS[s]}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function Avatar({
-  user,
-  size = 32,
-  showStatus = false,
-  className,
-  isMe = false,
-}: {
-  user: TeamUser;
-  size?: number;
-  showStatus?: boolean;
-  className?: string;
-  isMe?: boolean;
-}) {
-  return (
-    <div
-      className={cn("relative shrink-0", isMe && "avatar-me", className)}
-      style={{ width: size, height: size }}
-    >
-      <div
-        className="grid place-items-center rounded-full text-[10px] font-semibold text-white select-none"
-        style={{
-          width: size,
-          height: size,
-          background: `linear-gradient(135deg, ${user.color}, ${user.color}cc)`,
-          fontSize: Math.max(10, size / 2.6),
-        }}
-      >
-        {user.initials}
-      </div>
-      {showStatus && (
-        <PresenceDot
-          status={user.status}
-          className="absolute -bottom-0.5 -right-0.5"
-        />
-      )}
-    </div>
-  );
-}
-
-export function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80 px-2 mb-2">
-      {children}
-    </h3>
-  );
-}
-
-export function Card({
-  children,
-  className,
-  as: As = "div",
-  ...rest
-}: React.HTMLAttributes<HTMLElement> & {
-  children: React.ReactNode;
-  className?: string;
-  as?: React.ElementType;
-}) {
-  return (
-    <As
-      className={cn(
-        "relative rounded-xl border border-border bg-card",
-        "shadow-[inset_0_1px_0_rgba(255,255,255,0.025),0_12px_30px_-24px_rgba(0,0,0,0.8)]",
-        className,
-      )}
-      {...rest}
-    >
-      {children}
-    </As>
-  );
-}

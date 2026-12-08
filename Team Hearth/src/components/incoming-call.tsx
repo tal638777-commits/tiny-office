@@ -1,43 +1,54 @@
-import { useEffect } from "react";
 import { useApp } from "@/lib/app-context";
-import { useCall } from "@/lib/use-call";
-import { Phone, PhoneOff } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Phone, Video, X, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-// Global incoming-call prompt. Rendered above every view so a ring reaches you
-// wherever you are. Accepting jumps you into the Call view.
-export function IncomingCallPrompt() {
-  const { incoming, accept, decline } = useCall();
-  const { setActiveView } = useApp();
+interface IncomingCallProps {
+  onClose: () => void;
+}
 
-  useEffect(() => {
-    if (incoming && "Notification" in window && Notification.permission === "granted") {
-      new Notification("Incoming call", { body: `${incoming.username} is calling…` });
-    }
-  }, [incoming]);
-
-  if (!incoming) return null;
+export function IncomingCall({ onClose }: IncomingCallProps) {
+  const { currentUser } = useApp();
+  const caller = { name: "Arjun", avatar: "", callType: "video" };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 w-72 rounded-2xl border border-border bg-card shadow-2xl p-4 animate-scale-in">
-      <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Incoming call</div>
-      <div className="mt-1 text-sm font-semibold">{incoming.username} is calling…</div>
-      <div className="mt-4 flex items-center gap-2">
-        <button
-          onClick={async () => {
-            await accept();
-            setActiveView("call");
-          }}
-          className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-[var(--presence-online)] py-2 text-xs font-semibold text-white hover:brightness-110"
-        >
-          <Phone className="size-3.5" /> Accept
-        </button>
-        <button
-          onClick={decline}
-          className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-[var(--danger)] py-2 text-xs font-semibold text-white hover:brightness-110"
-        >
-          <PhoneOff className="size-3.5" /> Decline
-        </button>
+    <TooltipProvider>
+      <div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-bottom-4">
+        <Card className="w-80">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/20">
+                  <Video className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="font-semibold">Incoming call</p>
+                  <p className="text-sm text-muted-foreground">{caller.name} is calling</p>
+                </div>
+              </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" onClick={onClose}><X className="h-4 w-4" /></Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Dismiss</TooltipContent>
+              </Tooltip>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="destructive" className="flex-1" onClick={onClose}>
+                <Phone className="h-4 w-4 mr-2" />
+                Decline
+              </Button>
+              <Button className="flex-1" onClick={() => {}}>
+                <Check className="h-4 w-4 mr-2" />
+                Accept
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-    </div>
+    </TooltipProvider>
   );
 }
