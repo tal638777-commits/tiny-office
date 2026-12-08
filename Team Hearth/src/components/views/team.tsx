@@ -1,89 +1,91 @@
-import { MessageSquare, Phone, Users } from "lucide-react";
 import { useApp } from "@/lib/app-context";
-import { Avatar, Card, PresenceDot } from "@/components/ui-bits";
-import { ViewHeader } from "./_header";
+import { cn } from "@/lib/utils";
+import { Plus, Search, User, Users, Mail, Phone, Shield, MoreHorizontal, Settings, Trash2, Edit, Crown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useState } from "react";
 
 export function TeamView() {
-  const { users, currentUser, userActivity, setActiveView } = useApp();
-  const online = users.filter((user) => user.status === "online");
-  const inCalls = users.filter((user) => user.inCall);
-  return (
-    <div className="vo-page">
-      <ViewHeader eyebrow="TEAM" title="People make progress." subtitle="Your real team, connected in one shared headquarters." />
-      <div className="vo-page-grid">
-        <section className="min-w-0">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="vo-section-title">Team Directory <span>{users.length} members</span></h2>
-            <span className="text-[11px] text-muted-foreground">Online first</span>
-          </div>
-          {users.length === 0 ? <EmptyTeam /> : (
-            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-              {[...users].sort((a, b) => Number(b.status === "online") - Number(a.status === "online")).map((user) => {
-                const activity = userActivity[user.id]?.label || user.currentApp || user.statusMessage;
-                return (
-                  <Card key={user.id} className="p-4">
-                    <div className="flex items-start gap-3">
-                      <Avatar user={user} size={52} showStatus isMe={user.id === currentUser?.id} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="truncate text-sm font-semibold">{user.name}</h3>
-                          {user.id === currentUser?.id && <span className="vo-chip">You</span>}
-                        </div>
-                        <p className="text-[11px] text-muted-foreground">{user.designation}</p>
-                        <p className="mt-1 truncate text-xs text-secondary-foreground">{activity || "No current activity"}</p>
-                        <div className="mt-2 flex items-center gap-1.5 text-[11px]">
-                          <PresenceDot status={user.status} ring={false} showTooltip={false} />
-                          <span className={user.status === "online" ? "text-emerald-400" : "text-muted-foreground"}>{user.status === "online" ? "Online" : "Offline"}</span>
-                          {user.inCall && <span className="text-cyan-400">· In a call</span>}
-                        </div>
-                      </div>
-                    </div>
-                    {user.id !== currentUser?.id && (
-                      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-3">
-                        <button className="vo-secondary-button" onClick={() => setActiveView("chat")}><MessageSquare className="size-3.5" /> Message</button>
-                        <button className="vo-secondary-button" onClick={() => setActiveView("call")}><Phone className="size-3.5" /> Call</button>
-                      </div>
-                    )}
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-        </section>
-        <aside className="vo-right-rail">
-          <Card className="p-4">
-            <h2 className="vo-section-title">Team at a Glance</h2>
-            <div className="mt-4 grid grid-cols-2 divide-x divide-border">
-              <Metric value={online.length} label="Online" color="text-emerald-400" />
-              <Metric value={users.length - online.length} label="Offline" />
-            </div>
-            <div className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">{users.length} total members</div>
-          </Card>
-          <Card className="p-4">
-            <h2 className="vo-section-title">Currently in Huddles</h2>
-            <div className="mt-3 space-y-2">
-              {inCalls.length ? inCalls.map((user) => <div key={user.id} className="flex items-center gap-2 rounded-lg border border-border p-2"><Avatar user={user} size={28} /><span className="min-w-0 flex-1 truncate text-xs">{user.name}</span><span className="text-[10px] text-cyan-400">In call</span></div>) : <p className="vo-empty-copy">No active huddles.</p>}
-            </div>
-          </Card>
-          <Card className="p-4">
-            <h2 className="vo-section-title">Live Activity</h2>
-            <div className="mt-3 space-y-3">
-              {Object.entries(userActivity).length ? Object.entries(userActivity).map(([id, activity]) => {
-                const user = users.find((item) => item.id === id);
-                return user ? <div key={id} className="flex items-center gap-2"><Avatar user={user} size={26} /><div className="min-w-0"><p className="truncate text-xs font-medium">{user.name}</p><p className="truncate text-[10px] text-muted-foreground">{activity.label}</p></div></div> : null;
-              }) : <p className="vo-empty-copy">Activity appears as teammates move through V-OFFICE.</p>}
-            </div>
-          </Card>
-        </aside>
-      </div>
-    </div>
+  const { users, currentUser, inviteUser, removeUser, updateUserRole } = useApp();
+  const [search, setSearch] = useState("");
+
+  const filteredUsers = users.filter((u) =>
+    u.username.toLowerCase().includes(search.toLowerCase()) ||
+    u.email?.toLowerCase().includes(search.toLowerCase())
   );
-}
 
-function Metric({ value, label, color = "text-foreground" }: { value: number; label: string; color?: string }) {
-  return <div className="px-3 first:pl-0"><div className={`text-2xl font-semibold ${color}`}>{value}</div><div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div></div>;
-}
+  return (
+    <TooltipProvider>
+      <div className="flex h-full w-full flex-col">
+        <div className="flex h-12 items-center justify-between border-b px-4">
+          <div className="flex items-center gap-4">
+            <h2 className="text-lg font-semibold">Team</h2>
+            <Input
+              placeholder="Search members..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-64"
+            />
+          </div>
+          {currentUser?.isAdmin && (
+            <Button onClick={() => {}}><Plus className="h-4 w-4" /><span>Invite</span></Button>
+          )}
+        </div>
 
-function EmptyTeam() {
-  return <Card className="grid min-h-52 place-items-center p-8 text-center"><div><Users className="mx-auto size-6 text-muted-foreground" /><p className="mt-3 text-sm font-medium">No teammates yet</p><p className="mt-1 text-xs text-muted-foreground">Members appear here after they join this headquarters.</p></div></Card>;
+        <div className="flex-1 overflow-auto p-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredUsers.map((user) => (
+              <Card key={user.id}>
+                <CardContent className="flex flex-col items-center gap-3 p-4">
+                  <Avatar className="h-20 w-20">
+                    <AvatarImage src={user.avatar || ""} alt={user.username} />
+                    <AvatarFallback className="text-2xl">{user.username?.[0]?.toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div className="text-center">
+                    <h3 className="font-semibold">{user.username}</h3>
+                    <p className="text-sm text-muted-foreground">{user.email}</p>
+                    <div className="flex items-center justify-center gap-2 mt-2">
+                      <Badge variant={user.status === "online" ? "default" : "secondary"}>
+                        {user.status === "online" ? "Online" : "Offline"}
+                      </Badge>
+                      {user.isAdmin && <Crown className="h-3 w-3 text-yellow-400" />}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 w-full">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" className="flex-1"><Mail className="h-4 w-4" /><span>Email</span></Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">Email</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" className="flex-1"><Phone className="h-4 w-4" /><span>Call</span></Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">Call</TooltipContent>
+                    </Tooltip>
+                    {currentUser?.isAdmin && user.id !== currentUser.id && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="flex-1 text-red-400"><Trash2 className="h-4 w-4" /></Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">Remove</TooltipContent>
+                      </Tooltip>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </div>
+    </TooltipProvider>
+  );
 }

@@ -1,101 +1,89 @@
 import { useApp } from "@/lib/app-context";
-import { Card } from "../ui-bits";
-import { ViewHeader } from "./_header";
-import { Cloud } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Plus, Search, Plug, CheckCircle, AlertCircle, Settings, ExternalLink, TestTube, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Switch } from "@/components/ui/switch";
+import { useState } from "react";
+
+const INTEGRATIONS = [
+  { id: "google-drive", name: "Google Drive", description: "File storage and sharing", icon: "☁️", configured: false },
+  { id: "slack", name: "Slack", description: "Team messaging and notifications", icon: "💬", configured: false },
+  { id: "github", name: "GitHub", description: "Code repositories and CI/CD", icon: "🐙", configured: false },
+  { id: "jira", name: "Jira", description: "Project tracking and issues", icon: "📋", configured: false },
+  { id: "notion", name: "Notion", description: "Documentation and wiki", icon: "📝", configured: false },
+  { id: "zoom", name: "Zoom", description: "Video conferencing", icon: "📹", configured: false },
+] as const;
 
 export function IntegrationsView() {
-  const { adminConfig, setAdminConfig, currentUser } = useApp();
-  const isAdmin = currentUser?.role === "admin";
-  const drive = adminConfig.googleDriveConnected;
+  const { adminConfig, updateAdminConfig, testIntegration } = useApp();
+  const [search, setSearch] = useState("");
+
+  const filtered = INTEGRATIONS.filter((i) =>
+    i.name.toLowerCase().includes(search.toLowerCase()) ||
+    i.description.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
-    <div className="h-full flex flex-col">
-      <ViewHeader
-        eyebrow="INTEGRATIONS"
-        title="Connect the tools you actually use."
-        subtitle="Only services supported by this headquarters appear here."
-      />
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="max-w-3xl mx-auto space-y-4">
-          <Card className="p-5">
-            <div className="flex items-start gap-4">
-              <div className="size-11 rounded-xl bg-blue-500/15 text-blue-500 grid place-items-center">
-                <Cloud className="size-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold">Google Drive</h3>
-                  <span
-                    className={`text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded-full ${
-                      drive
-                        ? "bg-emerald-500/15 text-emerald-500"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {drive ? "Connected" : "Not connected"}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Sync team files and let Edith AI reference documents.
-                </p>
+    <TooltipProvider>
+      <div className="flex h-full w-full flex-col">
+        <div className="flex h-12 items-center justify-between border-b px-4">
+          <div className="flex items-center gap-4">
+            <h2 className="text-lg font-semibold">Integrations</h2>
+            <Input
+              placeholder="Search integrations..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-64"
+            />
+          </div>
+        </div>
 
-                {isAdmin ? (
-                  <div className="mt-4 space-y-3">
-                    <Input
-                      label="API Key"
-                      value={adminConfig.googleDriveApiKey}
-                      onChange={(v) => setAdminConfig({ googleDriveApiKey: v })}
-                      placeholder="AIza…"
-                    />
-                    <Input
-                      label="OAuth Client ID"
-                      value={adminConfig.googleDriveClientId}
-                      onChange={(v) => setAdminConfig({ googleDriveClientId: v })}
-                      placeholder="1234-abc.apps.googleusercontent.com"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() =>
-                          setAdminConfig({ googleDriveConnected: !drive })
-                        }
-                        className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
-                          drive
-                            ? "border border-border hover:bg-muted"
-                            : "bg-brand text-brand-foreground"
-                        }`}
-                      >
-                        {drive ? "Disconnect" : "Connect"}
-                      </button>
+        <div className="flex-1 overflow-auto p-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((integration) => (
+              <Card key={integration.id}>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <span className="text-3xl">{integration.icon}</span>
+                      <div>
+                        <CardTitle>{integration.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{integration.description}</p>
+                      </div>
                     </div>
+                    <Badge variant={integration.configured ? "default" : "secondary"}>
+                      {integration.configured ? "Connected" : "Not configured"}
+                    </Badge>
                   </div>
-                ) : (
-                  <p className="mt-3 text-[11px] text-muted-foreground italic">
-                    Only admins can configure Drive credentials.
-                  </p>
-                )}
-              </div>
-            </div>
-          </Card>
-
-          <p className="px-1 text-xs text-muted-foreground">Additional integrations will appear only when their backend support is available.</p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">Enabled</p>
+                      <p className="text-sm text-muted-foreground">Allow this integration to access your data</p>
+                    </div>
+                    <Switch defaultChecked={integration.configured} />
+                  </div>
+                  <Separator />
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => testIntegration(integration.id)}>
+                      <TestTube className="h-3 w-3 mr-1" />
+                      Test
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => {}}><Settings className="h-3 w-3 mr-1" />Configure</Button>
+                    <Button variant="outline" size="sm" onClick={() => {}}><ExternalLink className="h-3 w-3 mr-1" />Docs</Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Input({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return (
-    <label className="block">
-      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-        {label}
-      </span>
-      <input
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-mono outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-      />
-    </label>
+    </TooltipProvider>
   );
 }
