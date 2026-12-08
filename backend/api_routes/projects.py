@@ -144,27 +144,6 @@ async def reveal_project(slug: str, admin: bool = Depends(require_admin), reques
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# Store pending file extractions (in production, use a proper queue)
-_pending_file_extractions: List[Dict[str, Any]] = []
-
-
-def add_file_extraction(task_id: int, project_slug: str, files: list):
-    """Add file extraction to be processed"""
-    _pending_file_extractions.append({
-        "task_id": task_id,
-        "project_slug": project_slug,
-        "files": files,
-    })
-
-
-def get_pending_file_extractions() -> list:
-    """Get and clear pending file extractions"""
-    global _pending_file_extractions
-    extractions = _pending_file_extractions
-    _pending_file_extractions = []
-    return extractions
-
-
 @router.post("/api/projects/{slug}/save-files")
 async def save_extracted_files(slug: str, admin: bool = Depends(require_admin), request: Request):
     """Save extracted files to project"""
@@ -176,7 +155,8 @@ async def save_extracted_files(slug: str, admin: bool = Depends(require_admin), 
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    extractions = get_pending_file_extractions()
+    # Get pending extractions from app state
+    extractions = request.app.state.pending_file_extractions or []
     project_extractions = [e for e in extractions if e["project_slug"] == slug]
 
     if not project_extractions:
@@ -200,5 +180,8 @@ async def save_extracted_files(slug: str, admin: bool = Depends(require_admin), 
     # Save project
     project.updated_at = project.updated_at.__class__.now()
     project_storage.save_project(project)
+
+    # Clear processed extractions
+    request.app.state.pending_file_extractions = [e for e in extractions if e["project_slug"] != slug]
 
     return {"saved": saved_count, "message": f"Saved {saved_count} files to project"}
