@@ -30,7 +30,6 @@ function ShellBody() {
   const { activeView, prefs, adminConfig } = useApp();
   const { mobileNavOpen, setMobileNavOpen } = useUI();
 
-  // Personal backdrop wins over team backdrop
   const personalImg = prefs.backdropImage;
   const teamImg = adminConfig.teamBackdropImage;
   const personalPreset = BACKDROP_OPTIONS.find((b) => b.id === prefs.backdrop);
@@ -50,11 +49,9 @@ function ShellBody() {
     <div
       className={cn(
         "app-ambient flex h-screen w-full overflow-hidden bg-background text-foreground",
-        // Side switch is a desktop-only preference; on mobile the drawer is always left.
         prefs.sidebarPosition === "right" && "md:flex-row-reverse",
       )}
     >
-      {/* Dimmed backdrop behind the mobile drawer — tap to close. */}
       {mobileNavOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm md:hidden"
