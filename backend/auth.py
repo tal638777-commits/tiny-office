@@ -1,56 +1,105 @@
-"""Simple admin authentication for Tiny Office"""
-import hashlib
-import secrets
+"""Authentication API routes for Tiny Office
+
+Handles admin password setup and login. All endpoints require admin authentication
+except the initial setup (when no admin password is configured yet).
+"""
+from fastapi import APIRouter, HTTPException, Depends, Request
+from pydantic import BaseModel
 from typing import Optional
-from fastapi import Header, HTTPException, Request
+
+from ..auth import require_admin, hash_password, verify_password
+
+router = APIRouter()
 
 
-def hash_password(password: str, salt: Optional[str] = None) -> str:
-    """Hash a password with salt"""
-    if salt is None:
-        salt = secrets.token_hex(16)
-    return hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), 100000).hex() + ':' + salt
+class AdminSetup(BaseModel):
+    password: str
 
 
-def verify_password(password: str, hashed: str) -> bool:
-    """Verify a password against its hash"""
-    if not hashed or ':' not in hashed:
-        return False
-    hash_part, salt = hashed.split(':', 1)
-    return hash_password(password, salt) == hashed
+class AdminLogin(BaseModel):
+    password: str
 
 
-async def require_admin(request: Request, authorization: Optional[str] = Header(None)) -> bool:
-    """Require admin authentication for sensitive endpoints"""
-    from ..main import app_state
-    settings = app_state.get("settings")
-    
-    if not settings or not settings.admin_password_hash:
-        # No admin password set - deny access to sensitive endpoints
-        raise HTTPException(status_code=403, detail="Admin access not configured")
-    
-    if not authorization:
-        raise HTTPException(status_code=401, detail="Authorization required")
-    
-    # Support both Bearer token and Basic auth
-    if authorization.startswith("Bearer "):
-        token = authorization[7:]
-        if verify_password(token, settings.admin_password_hash):
-            return True
-    elif authorization.startswith("Basic "):
-        import base64
-        try:
-            decoded = base64.b64decode(authorization[6:]).decode()
-            if ':' in decoded:
-                _, password = decoded.split(':', 1)
-                if verify_password(password, settings.admin_password_hash):
-                    return True
-        except Exception:
-            pass
-    
-    raise HTTPException(status_code=403, detail="Invalid admin credentials")
+class AdminToken(BaseModel):
+    token: str
+    token_type: str = "bearer"
 
 
-def generate_admin_token(password: str) -> str:
-    """Generate a secure admin token from password"""
-    return hash_password(password)
+@router.get("/api/auth/status")
+async def auth_status(request: Request):
+    """Check if admin password is configured."""
+    settings = request.app.state.settings
+    if not settings:
+        raise HTTPException(status_code=503, detail="Not initialized")
+    return {"configured": bool(settings.admin_password_hash)}
+
+
+@router.post("/api/auth/setup")
+async def auth_setup(data: AdminSetup, request: Request):
+    """Set the initial admin password. Only works when no password is configured yet."""
+    settings = request.app.state.settings
+    storage = request.app.state.storage
+    if not settings or not storage:
+        raise HTTPException(status_code=503, detail="Not initialized")
+
+    if settings.admin_password_hash:
+        raise HTTPException(
+            status_code=400, detail="Admin password already configured"
+        )
+
+    if not data.password or len(data.password) < 8:
+        raise HTTPException(
+            status_code=400, detail="Password must be at least 8 characters"
+        )
+
+    settings.admin_password_hash = hash_password(data.password)
+    settings.updated_at = settings.updated_at.__class__.now()
+
+    if storage.save("settings.json", settings.to_dict()):
+        return {"success": True, "message": "Admin password set successfully"}
+    else:
+        raise HTTPException(status_code=500, detail="Failed to save settings")
+
+
+@router.post("/api/auth/login", response_model=AdminToken)
+async def auth_login(data: AdminLogin, request: Request):
+    """Login with admin password and receive a bearer token."""
+    settings = request.app.state.settings
+    if not settings:
+        raise HTTPException(status_code=503, detail="Not initialized")
+
+    if not settings.admin_password_hash:
+        raise HTTPException(
+            status_code=400, detail="Admin password not configured. Use /api/auth/setup first."
+        )
+
+    if not verify_password(data.password, settings.admin_password_hash):
+        raise HTTPException(status_code=401, detail="Invalid password")
+
+    # Return the password hash as the token (simple bearer token approach)
+    # In production, consider using JWT with expiration
+    return AdminToken(token=settings.admin_password_hash)
+
+
+@router.post("/api/auth/change-password")
+async def auth_change_password(
+    data: AdminSetup, admin: bool = Depends(require_admin), request: Request
+):
+    """Change the admin password. Requires admin authentication."""
+    settings = request.app.state.settings
+    storage = request.app.state.storage
+    if not settings or not storage:
+        raise HTTPException(status_code=503, detail="Not initialized")
+
+    if not data.password or len(data.password) < 8:
+        raise HTTPException(
+            status_code=400, detail="Password must be at least 8 characters"
+        )
+
+    settings.admin_password_hash = hash_password(data.password)
+    settings.updated_at = settings.updated_at.__class__.now()
+
+    if storage.save("settings.json", settings.to_dict()):
+        return {"success": True, "message": "Admin password changed successfully"}
+    else:
+        raise HTTPException(status_code=500, detail="Failed to save settings")
