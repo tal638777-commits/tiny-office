@@ -178,10 +178,16 @@ function renderTeamGrid() {
   grid.innerHTML = users.map(u => `
     <div class="team-card" data-user-id="${u.id}">
       <div class="team-avatar" style="background: ${u.avatar || 'var(--primary)'}">${u.username?.[0]?.toUpperCase() || '?'}</div>
-      <div class="team-name">${u.username}</div>
+      <div class="team-name">${escapeHtml(u.username)}</div>
       <div class="team-status ${u.status}">${u.status === 'online' ? 'Online' : 'Offline'}</div>
     </div>
   `).join('');
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
 }
 
 function updateUserStatus(data) {
