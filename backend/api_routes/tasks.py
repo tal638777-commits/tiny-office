@@ -98,7 +98,7 @@ async def approve_task(task_id: int, request: Request):
 
 
 @router.post("/api/tasks/{task_id}/reject")
-async def reject_task(task_id: int, feedback: str = "", request: Request):
+async def reject_task(request: Request, task_id: int, feedback: str = ""):
     agent_manager = request.app.state.agent_manager
     if not agent_manager:
         raise HTTPException(status_code=503, detail="Not initialized")
