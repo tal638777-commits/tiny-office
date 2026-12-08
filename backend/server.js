@@ -98,8 +98,8 @@ function loadJwtSecret() {
 const JWT_SECRET = loadJwtSecret();
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || `http://localhost:${PORT}`).split(',').map(o => o.trim()).filter(Boolean);
-const LOOPBACK_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
-const HOSTED_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*(netlify\.app|netlify\.live)$/i;
+const LOOPBACK_ORIGIN = /^https?:\\/\\/(localhost|127\\.0\\.0\\.1|\\[::1\\])(:\\d+)?$/i;
+const HOSTED_ORIGIN = /^https:\\/\\/([a-z0-9-]+\\.)*(netlify\\.app|netlify\\.live)$/i;
 const APP_SHELL_ORIGINS = new Set(['capacitor://localhost', 'ionic://localhost', 'file://', 'null']);
 
 const corsOriginCheck = (origin, cb) => {
@@ -461,8 +461,6 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok', timestamp: new Dat
 io = setupSocket(server, db, JWT_SECRET, SERVER_ID);
 registerHeartbeat();
 
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+// server.listen(PORT) is called by startServer() in server-only.js to avoid ERR_SERVER_ALREADY_LISTEN
 
 module.exports = { app, server, startServer: (port) => server.listen(port) };
