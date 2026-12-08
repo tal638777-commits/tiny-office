@@ -12,7 +12,7 @@ COPY ["worker/package*.json", "worker/"]
 
 # Install dependencies
 RUN npm ci --omit=dev
-RUN cd Team\ Hearth && npm ci --omit=dev
+RUN cd Team\ Hearth && npm ci
 RUN cd worker && npm ci --omit=dev
 
 # Copy source
