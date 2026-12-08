@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useState, useEffect, useRef } from "react";
 
 const COMMANDS = [
@@ -69,42 +71,43 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20" onClick={onClose}>
-      <div className="relative w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-        <div className="glass-panel rounded-xl border shadow-2xl overflow-hidden">
-          <div className="flex items-center gap-2 p-4 border-b">
-            <Search className="h-5 w-5 text-muted-foreground" />
-            <Input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type a command or search..."
-              className="flex-1 bg-transparent border-none focus-visible:ring-0 text-lg"
-            />
-            <kbd className="px-2 py-1 text-xs text-muted-foreground bg-muted rounded">⌘K</kbd>
+    <TooltipProvider>
+      <div className="fixed inset-0 z-50 flex items-start justify-center pt-20" onClick={onClose}>
+        <div className="relative w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+          <div className="glass-panel rounded-xl border shadow-2xl overflow-hidden">
+            <div className="flex items-center gap-2 p-4 border-b">
+              <Search className="h-5 w-5 text-muted-foreground" />
+              <Input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Type a command or search..."
+                className="flex-1 bg-transparent border-none focus-visible:ring-0 text-lg"
+              />
+              <kbd className="px-2 py-1 text-xs text-muted-foreground bg-muted rounded">⌘K</kbd>
+            </div>
+            <ScrollArea className="max-h-96">
+              {filteredCommands.length === 0 ? (
+                <div className="p-4 text-center text-muted-foreground">No commands found</div>
+              ) : (
+                filteredCommands.map((cmd, index) => (
+                  <button
+                    key={cmd.id}
+                    onClick={() => { executeCommand(cmd); onClose(); }}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-4 py-3 text-left transition-colors",
+                      index === selectedIndex ? "bg-primary/20 text-primary" : "hover:bg-accent/50",
+                    )}
+                  >
+                    <cmd.icon className="h-5 w-5 shrink-0" />
+                    <span className="flex-1 font-medium">{cmd.label}</span>
+                    <kbd className="px-2 py-0.5 text-xs text-muted-foreground bg-muted rounded">{cmd.shortcut}</kbd>
+                  </button>
+                ))
+              )}
+            </ScrollArea>
           </div>
-          <ScrollArea className="max-h-96">
-            {filteredCommands.length === 0 ? (
-              <div className="p-4 text-center text-muted-foreground">No commands found</div>
-            ) : (
-              filteredCommands.map((cmd, index) => (
-                <button
-                  key={cmd.id}
-                  onClick={() => { executeCommand(cmd); onClose(); }}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-4 py-3 text-left transition-colors",
-                    index === selectedIndex ? "bg-primary/20 text-primary" : "hover:bg-accent/50",
-                  )}
-                >
-                  <cmd.icon className="h-5 w-5 shrink-0" />
-                  <span className="flex-1 font-medium">{cmd.label}</span>
-                  <kbd className="px-2 py-0.5 text-xs text-muted-foreground bg-muted rounded">{cmd.shortcut}</kbd>
-                </button>
-              ))
-            )}
-          </ScrollArea>
         </div>
-      </div>
-    </div>
+    </TooltipProvider>
   );
 }
