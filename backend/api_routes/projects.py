@@ -95,7 +95,7 @@ async def update_project(slug: str, updates: Dict[str, Any], request: Request, a
 
 
 @router.get("/api/projects/{slug}/files")
-async def list_project_files(slug: str, limit: int = 400, request: Request):
+async def list_project_files(request: Request, slug: str, limit: int = 400):
     project_storage = request.app.state.project_storage
     if not project_storage:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -105,7 +105,7 @@ async def list_project_files(slug: str, limit: int = 400, request: Request):
 
 
 @router.get("/api/projects/{slug}/file")
-async def get_project_file(slug: str, path: str, request: Request):
+async def get_project_file(request: Request, slug: str, path: str):
     project_storage = request.app.state.project_storage
     if not project_storage:
         raise HTTPException(status_code=503, detail="Not initialized")
@@ -118,7 +118,7 @@ async def get_project_file(slug: str, path: str, request: Request):
 
 
 @router.post("/api/projects/{slug}/reveal")
-async def reveal_project(slug: str, request: Request, admin: bool = Depends(require_admin)):
+async def reveal_project(request: Request, slug: str, admin: bool = Depends(require_admin)):
     """Reveal project folder in file manager (OS-specific)"""
     project_storage = request.app.state.project_storage
     if not project_storage:
@@ -145,7 +145,7 @@ async def reveal_project(slug: str, request: Request, admin: bool = Depends(requ
 
 
 @router.post("/api/projects/{slug}/save-files")
-async def save_extracted_files(slug: str, request: Request, admin: bool = Depends(require_admin)):
+async def save_extracted_files(request: Request, slug: str, admin: bool = Depends(require_admin)):
     """Save extracted files to project"""
     project_storage = request.app.state.project_storage
     if not project_storage:
