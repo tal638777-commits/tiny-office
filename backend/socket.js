@@ -41,6 +41,8 @@ function setupSocket(server, db, JWT_SECRET, SERVER_ID) {
   const userApps = new Map();
   const userControlSupport = new Map();
 
+  let heartbeatIntervalId = null;
+
   function logStatusTransition(userId, status, reason, deviceId = null, appVersion = null) {
     db.run("INSERT INTO user_status_history (user_id, status, reason, device_id, app_version) VALUES (?, ?, ?, ?, ?)", [userId, status, reason, deviceId, appVersion], (err) => {
       if (err) console.error('[presence] Failed to log status transition:', err.message);
@@ -346,7 +348,7 @@ function setupSocket(server, db, JWT_SECRET, SERVER_ID) {
     });
   });
 
-  setInterval(() => {
+  heartbeatIntervalId = setInterval(() => {
     db.all(`SELECT s.id, s.user_id, s.device_id, s.app_version, u.username FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.ended_at IS NULL AND datetime(s.last_heartbeat) < datetime('now', '-90 seconds')`, [], (err, rows) => {
       if (err || !rows) return;
       rows.forEach(row => {
@@ -371,6 +373,15 @@ function setupSocket(server, db, JWT_SECRET, SERVER_ID) {
     io.to(room).emit('session_revoked', { reason: 'credentials_changed' });
     io.in(room).disconnectSockets(true);
   };
+
+  // Cleanup: clear the heartbeat interval when the server shuts down to prevent memory leaks.
+  io.destroyHeartbeatInterval = () => {
+    if (heartbeatIntervalId) {
+      clearInterval(heartbeatIntervalId);
+      heartbeatIntervalId = null;
+    }
+  };
+
   return io;
 }
 
