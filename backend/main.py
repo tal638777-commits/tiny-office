@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
-from .models.settings import Settings
+from .models.settings import Settings, AIProviderConfig
 from .storage.json_storage import JSONStorage
 from .storage.project_storage import ProjectStorage
 from .storage.backup_manager import BackupManager
