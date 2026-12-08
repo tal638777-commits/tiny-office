@@ -76,8 +76,8 @@ async def list_models(provider: str, request: Request):
         )
         models = await provider_instance.list_models()
         return {"models": models}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500, detail="Failed to list models")
 
 
 @router.post("/api/test/{what}")
@@ -105,8 +105,8 @@ async def test_connection(what: str, admin: bool = Depends(require_admin), reque
         )
         success = await provider_instance.test_connection()
         return {"success": success}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
+    except Exception:
+        return {"success": False, "error": "Connection test failed"}
 
 
 @router.post("/api/pull")
