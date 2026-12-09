@@ -17,53 +17,107 @@ import type {
 const TOKEN_KEY = "vo:token";
 const HQ_KEY = "vo:hq";
 const DEVICE_KEY = "vo:deviceId";
-const CREDS_KEY = "vo:creds";
 
 // Default team headquarters. Used to pre-fill the login screen when the user
 // hasn't connected before.
 export const DEFAULT_HQ = "https://virtual-office-clean.onrender.com";
 
-// ---- saved login (opt-in "remember me") -----------------------------------
-// Stored locally on the user's own machine so the desktop app can pre-fill the
-// login form. Cleared on explicit sign-out or when "remember me" is unchecked.
-// SECURITY NOTE: Passwords must never be stored in localStorage in production.
-// Use OS-backed secure storage (Electron safeStorage) or HttpOnly cookies instead.
-export interface SavedCreds {
-  hq: string;
-  username: string;
-  password: string;
-}
-export function getSavedCreds(): SavedCreds | null {
+// ---- session storage helpers ----------------------------------------------
+// JWT token is stored in sessionStorage for web (cleared on tab close).
+// For Electron, token is persisted via window.electronAPI.setConfig/getConfig
+// which uses OS-backed safeStorage when available.
+// SECURITY: sessionStorage is readable by any script on the page (XSS risk).
+// For production, migrate to HttpOnly cookies set by the backend.
+
+let tokenCache: string | null = null;
+
+async function loadTokenFromElectron(): Promise<string | null> {
   try {
-    const raw = localStorage.getItem(CREDS_KEY);
-    return raw ? (JSON.parse(raw) as SavedCreds) : null;
-  } catch {
-    return null;
-  }
+    const electronAPI = (window as unknown as {
+      electronAPI?: { getConfig: () => Promise<{ token?: string } | null> };
+    }).electronAPI;
+    if (electronAPI?.getConfig) {
+      const config = await electronAPI.getConfig();
+      if (config?.token) return config.token;
+    }
+  } catch {}
+  return null;
 }
-export function saveCreds(creds: SavedCreds | null) {
+
+async function saveTokenToElectron(token: string): Promise<void> {
   try {
-    if (creds) localStorage.setItem(CREDS_KEY, JSON.stringify(creds));
-    else localStorage.removeItem(CREDS_KEY);
+    const electronAPI = (window as unknown as {
+      electronAPI?: { setConfig: (data: { token: string }) => Promise<void> };
+    }).electronAPI;
+    if (electronAPI?.setConfig) {
+      await electronAPI.setConfig({ token });
+    }
   } catch {}
 }
 
-// ---- session storage helpers ----------------------------------------------
-// JWT token is stored in localStorage for desktop app persistence.
-// SECURITY: localStorage is readable by any script on the page (XSS risk).
-// For production, migrate to HttpOnly cookies set by the backend.
-export function getToken(): string | null {
+async function clearTokenFromElectron(): Promise<void> {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    const electronAPI = (window as unknown as {
+      electronAPI?: { clearConfig: () => Promise<void> };
+    }).electronAPI;
+    if (electronAPI?.clearConfig) {
+      await electronAPI.clearConfig();
+    }
+  } catch {}
+}
+
+export function getToken(): string | null {
+  // Return cached token if available (loaded from Electron or sessionStorage)
+  if (tokenCache) return tokenCache;
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
   } catch {
     return null;
   }
 }
-export function setToken(token: string | null) {
+
+export async function getTokenAsync(): Promise<string | null> {
+  if (tokenCache) return tokenCache;
+  // Try Electron secure storage first
+  const electronToken = await loadTokenFromElectron();
+  if (electronToken) {
+    tokenCache = electronToken;
+    return electronToken;
+  }
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+    const stored = sessionStorage.getItem(TOKEN_KEY);
+    if (stored) {
+      tokenCache = stored;
+    }
+    return stored;
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string | null): void {
+  tokenCache = token || null;
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
   } catch {}
+  // Persist to Electron secure storage (fire and forget, sessionStorage is the fallback)
+  const electronAPI = (window as unknown as {
+    electronAPI?: { setConfig: (data: { token: string }) => Promise<void> };
+  }).electronAPI;
+  if (electronAPI?.setConfig) {
+    if (token) {
+      saveTokenToElectron(token).catch(() => {});
+    } else {
+      clearTokenFromElectron().catch(() => {});
+    }
+  }
+}
+
+export async function clearToken(): Promise<void> {
+  tokenCache = null;
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch {}
+  await clearTokenFromElectron();
 }
 
 // The API base. A saved HQ address wins; otherwise same-origin (the backend that
