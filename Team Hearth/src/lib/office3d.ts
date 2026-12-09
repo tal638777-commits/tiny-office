@@ -86,6 +86,7 @@ export function createOfficeScene(container: HTMLElement): {
     cancelAnimationFrame(animationId);
     renderer.dispose();
     container.removeChild(renderer.domElement);
+    window.removeEventListener("resize", handleResize);
   };
 
   // Handle resize
