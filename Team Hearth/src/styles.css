@@ -19,7 +19,9 @@
   --radius: 0.5rem;
 }
 
-* {
+html, body, div, span, input, button, select, textarea, a, p,
+h1, h2, h3, h4, h5, h6, ul, ol, li, table, tr, td, th, form, label,
+img, svg, canvas, section, article, header, footer, nav, main, aside {
   border-color: var(--color-border);
 }
 
