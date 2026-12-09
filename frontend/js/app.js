@@ -7,6 +7,9 @@ let API_URL = 'https://virtual-office-clean.onrender.com';
 
 let clockIntervalId = null;
 
+// Store login submit handler reference to allow cleanup on logout/reload
+let loginSubmitHandler = null;
+
 const authScreen = document.getElementById('auth-screen');
 const dashboardScreen = document.getElementById('dashboard-screen');
 const loginForm = document.getElementById('login-form');
@@ -46,7 +49,8 @@ async function checkAutoLogin() {
 }
 checkAutoLogin();
 
-loginForm.addEventListener('submit', async (e) => {
+// Define handler separately so it can be removed later
+loginSubmitHandler = async (e) => {
   e.preventDefault();
   API_URL = serverUrlInput.value.replace(/\\/$/, '');
   const username = document.getElementById('username').value;
@@ -82,7 +86,13 @@ loginForm.addEventListener('submit', async (e) => {
   } catch (err) {
     loginError.textContent = `Could not connect to HQ: ${err.message}`;
   }
-});
+};
+
+// Only add the listener if not already attached (prevents duplicates on reload)
+if (loginForm && !loginForm._listenerAttached) {
+  loginForm.addEventListener('submit', loginSubmitHandler);
+  loginForm._listenerAttached = true;
+}
 
 let appInitialized = false;
 async function initApp() {
@@ -242,7 +252,7 @@ function handleCallDeclined(data) { }
 function drawWhiteboardStroke(stroke) { }
 function clearWhiteboardCanvas() { }
 
-// Cleanup: stop clock and disconnect socket on logout or session revocation.
+// Cleanup: stop clock, disconnect socket, and remove login event listener on logout or session revocation.
 export function destroyApp() {
   stopClock();
   if (socket) {
@@ -253,4 +263,10 @@ export function destroyApp() {
   currentUser = null;
   users = [];
   appInitialized = false;
+  // Remove login form submit listener to prevent memory leak on reload
+  if (loginForm && loginSubmitHandler) {
+    loginForm.removeEventListener('submit', loginSubmitHandler);
+    loginSubmitHandler = null;
+    loginForm._listenerAttached = false;
+  }
 }
