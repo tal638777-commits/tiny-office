@@ -19,10 +19,6 @@
   --radius: 0.5rem;
 }
 
-* {
-  border-color: var(--color-border);
-}
-
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);
